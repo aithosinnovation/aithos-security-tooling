@@ -35,6 +35,7 @@
     },
     {
       "asset_id": "demo-win",
+      "basis": "historical",
       "kind": "windows_baseline",
       "method": "synthetic-import",
       "observed_utc": "unknown",

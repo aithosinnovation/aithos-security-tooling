@@ -219,6 +219,64 @@ class AssessmentTests(unittest.TestCase):
             with self.subTest(payload=payload), self.assertRaises(ValueError):
                 extract_candidates("windows_baseline", payload)
 
+    def test_live_windows_control_needs_timestamp_and_source_hash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            manifest = {"schema": "aithos.findings/1.0", "authorized": True, "client_id": "fiction", "assessment_id": "case", "as_of_utc": "2026-10-26T00:00:00Z", "scope": "fixture", "limitations": "synthetic", "assets": [{"id": "machine", "description": "fictional"}], "permitted_methods": ["read-only-local"], "evidence": [{"path": "windows.json", "kind": "windows_baseline", "asset_id": "machine", "method": "read-only-local", "tool": "fixture", "version": "1", "observed_utc": "unknown"}]}
+            data = {"basis": "live", "controls": [{"id": "flag", "title": "Control", "passed": True, "observation": "fictional"}]}
+            (base / "manifest.json").write_text(json.dumps(manifest))
+            (base / "windows.json").write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, "observation timestamp"):
+                run(base)
+            manifest["evidence"][0]["observed_utc"] = "2026-10-26T00:00:00Z"
+            (base / "manifest.json").write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ValueError, "source SHA256"):
+                run(base)
+            data["source_sha256"] = "a" * 64
+            (base / "windows.json").write_text(json.dumps(data))
+            result = run(base)
+            self.assertEqual(result["findings"][0]["status"], "observed control")
+            self.assertEqual(result["evidence"][0]["basis"], "live")
+            self.assertIn("selected live observation", result["findings"][0]["impact"])
+            self.assertIn("basis live", markdown(result))
+            for bad_hash in ("A" * 64, "a" * 63, 4):
+                data["source_sha256"] = bad_hash
+                (base / "windows.json").write_text(json.dumps(data))
+                with self.subTest(bad_hash=bad_hash), self.assertRaisesRegex(ValueError, "source SHA256"):
+                    run(base)
+            data["source_sha256"] = "a" * 64
+            (base / "windows.json").write_text(json.dumps(data))
+            manifest["evidence"][0]["method"] = "offline"
+            manifest["permitted_methods"].append("offline")
+            (base / "manifest.json").write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ValueError, "read-only live method"):
+                run(base)
+            manifest["evidence"][0]["method"] = "read-only-local"
+            manifest["evidence"][0]["observed_utc"] = "2026-10-27T00:00:00Z"
+            (base / "manifest.json").write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ValueError, "newer than report time"):
+                run(base)
+
+    def test_manual_cannot_assert_control_status(self):
+        from aithos_security_tooling.adapters import extract_candidates
+        for status in ("observed control", "historical control"):
+            with tempfile.TemporaryDirectory() as tmp:
+                base = Path(tmp)
+                manifest = {"schema": "aithos.findings/1.0", "authorized": True, "client_id": "fiction", "assessment_id": "case", "as_of_utc": "2026-10-26T00:00:00Z", "scope": "fixture", "limitations": "synthetic", "assets": [{"id": "machine", "description": "fictional"}], "permitted_methods": ["offline"], "evidence": [{"path": "manual.json", "kind": "manual", "asset_id": "machine", "method": "offline", "tool": "fixture", "version": "1", "observed_utc": "unknown"}]}
+                (base / "manifest.json").write_text(json.dumps(manifest))
+                (base / "manual.json").write_text(json.dumps({"findings": [{"root_cause": "flag", "title": "Control", "status": status, "priority": "informational"}]}))
+                with self.assertRaisesRegex(ValueError, "manual evidence cannot assert control status"):
+                    run(base)
+        with self.assertRaisesRegex(ValueError, "Windows baseline must be an object"):
+            extract_candidates("windows_baseline", [])
+
+    def test_windows_basis_is_explicit_and_rejects_unknown_value(self):
+        from aithos_security_tooling.adapters import extract_candidates
+        data = {"controls": [{"id": "flag", "title": "Control", "passed": True, "observation": "fictional"}]}
+        self.assertEqual(extract_candidates("windows_baseline", data)[0]["status"], "historical control")
+        with self.assertRaisesRegex(ValueError, "unsupported Windows evidence basis"):
+            extract_candidates("windows_baseline", {**data, "basis": "current"})
+
 
 
 if __name__ == "__main__":

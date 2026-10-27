@@ -130,14 +130,28 @@ def run(case):
         data, sha = read_json(p)
         record = {"asset_id": e["asset_id"], "path": e["path"], "kind": e["kind"], "method": e["method"], "tool": clean(e["tool"], "tool"), "version": clean(e["version"], "version"), "observed_utc": e["observed_utc"], "sha256": sha}
         if e["kind"] == "windows_baseline":
+            if not isinstance(data, dict):
+                raise ValueError("Windows baseline must be an object")
+            if data.get("basis") == "live":
+                if e["observed_utc"] == "unknown":
+                    raise ValueError("live Windows evidence needs an observation timestamp")
+                if e["method"] not in {"read-only-authenticated", "read-only-local"}:
+                    raise ValueError("live Windows evidence needs a read-only live method")
+                if e["observed_utc"] > manifest["as_of_utc"]:
+                    raise ValueError("live Windows evidence is newer than report time")
+                if not isinstance(data.get("source_sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", data["source_sha256"]):
+                    raise ValueError("live Windows evidence needs a source SHA256")
             for key in ("source_sha256", "source_modified_utc", "selection_note"):
                 if key in data:
                     record[key] = clean(data[key], key)
+            record["basis"] = data.get("basis", "historical")
         records.append(record)
         candidates = extract_candidates(e["kind"], data)
         for item in candidates:
             f = make_finding(client, e["asset_id"], item, e["path"], e["tool"], sha)
             if e["kind"] == "manual":
+                if f["status"] in {"observed control", "historical control"}:
+                    raise ValueError("manual evidence cannot assert control status")
                 disposition = (f["status"], f["priority"])
                 if f["id"] in manual_seen and manual_seen[f["id"]] != disposition:
                     raise ValueError("conflicting manual dispositions")
@@ -179,6 +193,8 @@ def markdown(report):
     lines.extend(["## Evidence provenance", ""])
     for e in report["evidence"]:
         line = f"- {plain(e['path'])}: {plain(e['tool'])} {plain(e['version'])}; method {plain(e['method'])}; observed {plain(e['observed_utc'])}; SHA256 {plain(e['sha256'])}"
+        if "basis" in e:
+            line += f"; basis {plain(e['basis'])}"
         if "source_sha256" in e:
             line += f"; source SHA256 {plain(e['source_sha256'])}"
         if "source_modified_utc" in e:

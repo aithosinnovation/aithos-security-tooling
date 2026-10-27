@@ -8,10 +8,15 @@ def extract_candidates(kind, data):
     if kind == "manual":
         return data["findings"]
     if kind == "windows_baseline":
-        if not isinstance(data, dict) or not isinstance(data.get("controls"), list) or not data["controls"]:
+        if not isinstance(data, dict):
+            raise ValueError("Windows baseline must be an object")
+        if not isinstance(data.get("controls"), list) or not data["controls"]:
             raise ValueError("Windows baseline needs a non-empty controls list")
-        if set(data) - {"controls", "source_sha256", "source_modified_utc", "selection_note"}:
+        if set(data) - {"controls", "source_sha256", "source_modified_utc", "selection_note", "basis"}:
             raise ValueError("unsupported Windows baseline fields")
+        basis = data.get("basis", "historical")
+        if basis not in ("historical", "live"):
+            raise ValueError("unsupported Windows evidence basis")
         candidates = []
         for control in data["controls"]:
             if not isinstance(control, dict) or set(control) - {"id", "title", "passed", "observation"} or not all(isinstance(control.get(key), str) and control[key] for key in ("id", "title", "observation")):
@@ -23,15 +28,15 @@ def extract_candidates(kind, data):
                 "root_cause": control["id"],
                 "title": control["title"],
                 "observation": control["observation"],
-                "status": "historical control" if passed else "potential requiring validation",
+                "status": ("observed control" if basis == "live" else "historical control") if passed else "potential requiring validation",
                 "priority": "informational" if passed else "unrated",
-                "impact": "No current weakness established by this historical flag" if passed else "Potential control gap requires current validation",
-                "controls": "Selected historical source field only",
-                "recommendation": "Recheck this setting on the live asset in an authorized window",
+                "impact": ("No weakness established by this selected live observation" if basis == "live" else "No current weakness established by this historical flag") if passed else "Potential control gap requires current validation",
+                "controls": "Selected live source field only" if basis == "live" else "Selected historical source field only",
+                "recommendation": "Reassess after relevant configuration changes" if basis == "live" and passed else "Recheck this setting on the live asset in an authorized window",
                 "owner": "Asset owner",
-                "verification": "Recheck live state before relying on this historical control" if passed else "Confirm on live asset before remediation",
-                "residual_risk": "Current endpoint state unknown",
-                "reviewer_disposition": "Historical selected-control import; live-state review pending",
+                "verification": ("Repeat the same read-only check in an authorized window" if basis == "live" else "Recheck live state before relying on this historical control") if passed else "Confirm on live asset before remediation",
+                "residual_risk": "Other controls and future state untested" if basis == "live" else "Current endpoint state unknown",
+                "reviewer_disposition": "Live selected-control import; see report review status" if basis == "live" else "Historical selected-control import; live-state review pending",
                 "original_ids": [control["id"]],
             })
         return candidates
