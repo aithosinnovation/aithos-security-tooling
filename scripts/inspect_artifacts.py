@@ -22,7 +22,7 @@ REQUIRED = {
 }
 DENIED_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".age", ".pcap", ".db", ".sqlite"}
 PRIVATE_TEXT = re.compile(
-    rb"-----BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY-----|(?i:cloudflare[_-]?tunnel[_-]?token)|\b(?:10\.\d{1,3}|172\.(?:1[6-9]|2[0-9]|3[01])|100\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])|192\.168)\.\d{1,3}\.\d{1,3}\b"
+    rb"-----BEGIN (?:RSA |OPENSSH |EC |DSA |ENCRYPTED )?PRIVATE KEY-----|-----BEGIN PGP PRIVATE KEY BLOCK-----|(?i:cloudflare[_-]?tunnel[_-]?token)|\b(?:10\.\d{1,3}|172\.(?:1[6-9]|2[0-9]|3[01])|100\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])|192\.168)\.\d{1,3}\.\d{1,3}\b"
 )
 
 

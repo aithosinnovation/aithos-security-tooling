@@ -8,7 +8,7 @@
 - Expanded finding provenance and report output; added synthetic regression cases.
 - Updated the isolated setuptools build pin to 84.1.0 and added package, dependency, lint and artifact CI gates.
 - Kept all actual infrastructure assessment evidence outside the distribution.
-- Bound a trusted OpenSSH signer file to a pinned SHA256 digest, and bound the shared ledger to that signer identity.
+- Bound a trusted OpenSSH signer file and expected principal to independent authorization inputs, and bound the shared ledger to both.
 - Split Python 3.10-compatible build/test and Python 3.12 audit dependencies into hash-verified locks; resolved the filelock advisory chain without suppressions.
 - Added repeat-build comparison, source/artifact inventory checks, test-summary capture and an unsigned release provenance statement.
 

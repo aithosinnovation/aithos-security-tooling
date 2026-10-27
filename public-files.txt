@@ -68,4 +68,5 @@ tests/fixtures/firewall/query-error.json
 tests/test_artifacts.py
 tests/test_assess.py
 tests/test_firewall.py
+tests/test_release.py
 tests/test_scope.py

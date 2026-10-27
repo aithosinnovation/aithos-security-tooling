@@ -74,7 +74,14 @@ def require_int(value, name, minimum, maximum):
 
 
 class Scope:
-    def __init__(self, document, allowed_signers, expected_signer_sha256, now=None):
+    def __init__(
+        self,
+        document,
+        allowed_signers,
+        expected_signer_sha256,
+        expected_principal,
+        now=None,
+    ):
         if not isinstance(document, dict) or set(document) != FIELDS:
             raise ScopeDenied("scope fields do not match version 1.0")
         if document["schema"] != SCOPE_SCHEMA:
@@ -95,9 +102,15 @@ class Scope:
             r"[0-9a-f]{64}", expected_signer_sha256
         ):
             raise ScopeDenied("trusted signer fingerprint is missing or invalid")
+        if (
+            not isinstance(expected_principal, str)
+            or not re.fullmatch(r"[A-Za-z0-9_.@-]{1,100}", expected_principal)
+            or document["authorization_identity"] != expected_principal
+        ):
+            raise ScopeDenied("scope principal differs from independent authorization")
         signer_file = Path(allowed_signers)
         try:
-            fd = os.open(signer_file, os.O_RDONLY | os.O_NOFOLLOW)
+            fd = os.open(signer_file, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
             with os.fdopen(fd, "rb") as trusted:
                 mode = os.fstat(trusted.fileno()).st_mode
                 if not stat.S_ISREG(mode) or stat.S_IMODE(mode) & 0o022:
@@ -264,6 +277,7 @@ class Scope:
             )
         ).hexdigest()
         self.signer_sha256 = signer_digest
+        self.principal = expected_principal
         self.expires = expires
 
     @property
@@ -272,7 +286,9 @@ class Scope:
         return json.loads(canonical(self._document))
 
     @classmethod
-    def load(cls, path, allowed_signers, expected_signer_sha256, now=None):
+    def load(
+        cls, path, allowed_signers, expected_signer_sha256, expected_principal, now=None
+    ):
         path = Path(path)
         if (
             path.is_symlink()
@@ -281,7 +297,13 @@ class Scope:
         ):
             raise ScopeDenied("scope file must be a private regular file")
         document, _ = read_json(path)
-        return cls(document, allowed_signers, expected_signer_sha256, now=now)
+        return cls(
+            document,
+            allowed_signers,
+            expected_signer_sha256,
+            expected_principal,
+            now=now,
+        )
 
     def authorize(self, asset_id, module, method, now=None):
         if (now or utc_now()) >= self.expires:
@@ -341,6 +363,7 @@ class Budget:
         state = {
             "scope_sha256": scope.digest,
             "signer_sha256": scope.signer_sha256,
+            "authorization_identity": scope.principal,
             "started_utc": (now or utc_now()).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "connections_used": 0,
             "requests_used": 0,
@@ -379,13 +402,19 @@ class Budget:
         stream = os.fdopen(fd, "r+")
         fcntl.flock(stream, fcntl.LOCK_EX)
         try:
-            state = json.load(stream)
+            try:
+                state = json.load(stream)
+            except (json.JSONDecodeError, UnicodeDecodeError) as ex:
+                raise ScopeDenied("budget ledger is unreadable") from ex
+            if not isinstance(state, dict):
+                raise ScopeDenied("budget ledger is not an object")
             signature = state.get("hmac", "")
             if (
                 not isinstance(signature, str)
                 or not hmac.compare_digest(signature, self._signature(self._key, state))
                 or state.get("scope_sha256") != self.scope.digest
                 or state.get("signer_sha256") != self.scope.signer_sha256
+                or state.get("authorization_identity") != self.scope.principal
             ):
                 raise ScopeDenied("budget ledger integrity failure")
             return stream, state

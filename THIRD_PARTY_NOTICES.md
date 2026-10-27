@@ -14,6 +14,7 @@ Development and CI invoke external tools without incorporating them into the lic
 | filelock 4.2.4 | Patched transitive dependency in the Python 3.12 audit toolchain | [MIT](https://github.com/tox-dev/filelock/blob/main/LICENSE) |
 | uv 0.13.5 | Local lockfile generation only; not bundled or installed in CI | [MIT OR Apache-2.0](https://github.com/astral-sh/uv/blob/main/docs/reference/policies/license.md) |
 | Gitleaks 8.30.1 | Optional local and CI secret detection | [MIT](https://github.com/gitleaks/gitleaks/blob/master/LICENSE) |
+| actionlint 1.7.12 | Local and CI GitHub Actions validation; checksum-verified external binary | [MIT](https://github.com/rhysd/actionlint/blob/main/LICENSE) |
 | OpenSSH ssh and ssh-keygen | Optional signed-scope verification and read-only SSH transport; external operating-system tools | [OpenSSH licenses](https://www.openssh.com/portable.html) |
 | actions/checkout v4.2.2 | CI checkout action, SHA pinned | [MIT](https://github.com/actions/checkout/blob/main/LICENSE) |
 | actions/setup-python v5.6.0 | CI Python setup action, SHA pinned | [MIT](https://github.com/actions/setup-python/blob/main/LICENSE) |

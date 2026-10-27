@@ -10,6 +10,8 @@ The Python 3.12 job writes `_generated/test-results.json`, `_generated/release-m
 
 The inspected artifacts and records are retained for seven days in a **private GitHub Actions artifact**. Artifact upload does not publish a release. GitHub-hosted artifact attestations require an eligible plan for private repositories; this project does not claim one. If that capability becomes available, add a separately reviewed signed attestation and verify it before publication.
 
+Validate workflow edits locally with checksum-verified actionlint 1.7.12 before pushing; an invalid workflow may fail before its own validation job starts. CI repeats actionlint once the workflow parses.
+
 ## Local reproduction
 
 Use a clean checkout of the candidate commit and an isolated Python 3.12 environment. Install build tools with `python -m pip install --require-hashes --only-binary=:all: -r requirements-ci.lock`; do not use build isolation. Run:

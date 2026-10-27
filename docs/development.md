@@ -27,6 +27,8 @@ export SOURCE_DATE_EPOCH=1793088000
 .venv/bin/python scripts/inspect_artifacts.py dist-repeat
 ```
 
+Before pushing a workflow edit, run actionlint 1.7.12 against `.github/workflows/ci.yml` using its official checksum-verified binary. CI also runs that validation, but an invalid workflow may fail before any CI job starts. Review the [release process](release-process.md) for the fixed build profile.
+
 On Python 3.12 with a clean checkout, also run `.venv/bin/python scripts/release_manifest.py` and `.venv/bin/python scripts/release_manifest.py --verify --expected-commit <reviewed-commit>`.
 
 The build uses the hash-verified setuptools already installed from `requirements-ci.lock`; `--no-isolation` prevents a second unverified backend download. Set `SOURCE_DATE_EPOCH=1793088000` for both builds and normalization. A separate Python 3.12 audit environment installs `requirements-audit.lock` with `--require-hashes --only-binary=:all:` and runs `pip-audit --requirement <lock> --require-hashes --disable-pip` for both locks. `pip check` checks installed consistency, not advisories. The package has no runtime dependencies. CI builds twice, compares bytes, installs the wheel and retains a private candidate artifact. The local Gitleaks binary should come from its official release after checksum verification; CI verifies a pinned archive before scanning Git history and the checkout. Keep raw secret scan output out of logs and Git.

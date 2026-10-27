@@ -13,9 +13,16 @@ import os
 from pathlib import Path
 import platform
 import subprocess
-import tomllib
 
-from inspect_artifacts import inspect_sdist, inspect_wheel
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10 uses the hash-locked build dependency.
+    import tomli as tomllib
+
+if __package__:
+    from .inspect_artifacts import inspect_sdist, inspect_wheel
+else:
+    from inspect_artifacts import inspect_sdist, inspect_wheel
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = "aithos_security_tooling-0.1.0"
@@ -182,8 +189,8 @@ def generate(directory, repeated, test_file):
 def verify(
     manifest_path, statement_path, directory, expected_commit=None, test_file=None
 ):
-    if expected_commit is None:
-        raise ValueError("expected reviewed commit is required")
+    if expected_commit is None or test_file is None:
+        raise ValueError("expected reviewed commit and test summary are required")
     manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
     statement = json.loads(Path(statement_path).read_text(encoding="utf-8"))
     if (
@@ -215,6 +222,32 @@ def verify(
     }
     if manifest["inputs_sha256"] != reviewed_inputs:
         raise ValueError("release inputs differ from reviewed checkout")
+    builder = manifest["builder"]
+    if (
+        builder.get("kind") not in {"local", "github-actions"}
+        or builder.get("workflow") != ".github/workflows/ci.yml"
+        or builder.get("source_date_epoch") != SOURCE_DATE_EPOCH
+        or builder.get("tools")
+        != {"setuptools": "84.1.0", "build": "1.6.1", "ruff": "0.17.3"}
+        or not str(builder.get("python", "")).startswith("3.12.")
+    ):
+        raise ValueError("release builder differs from reviewed profile")
+    run_id = builder.get("run_id")
+    if builder["kind"] == "github-actions":
+        if not isinstance(run_id, str) or not run_id.isdecimal():
+            raise ValueError("GitHub run identity is invalid")
+    elif run_id is not None:
+        raise ValueError("local build has a GitHub run identity")
+    tests = json.loads(Path(test_file).read_text(encoding="utf-8"))
+    if (
+        manifest["tests"] != {"summary_sha256": sha256(test_file), **tests}
+        or tests.get("schema") != "aithos.test-results/1.0"
+        or tests.get("status") != "passed"
+        or tests.get("python") != builder["python"]
+        or tests.get("tests_run", 0) < 43
+        or any(tests.get(key) != 0 for key in ("errors", "failures", "skips"))
+    ):
+        raise ValueError("release test summary is invalid")
     rows = manifest["artifacts"]
     if {row["name"] for row in rows} != set(ARTIFACTS) or len(rows) != 2:
         raise ValueError("release artifact list is incomplete")
@@ -227,11 +260,6 @@ def verify(
         )
         if members != row["members"]:
             raise ValueError("release artifact members differ from manifest")
-    if (
-        test_file is not None
-        and sha256(test_file) != manifest["tests"]["summary_sha256"]
-    ):
-        raise ValueError("test summary differs from manifest")
     expected_subjects = [
         {"name": row["name"], "digest": {"sha256": row["sha256"]}} for row in rows
     ]
@@ -239,18 +267,41 @@ def verify(
         raise ValueError("provenance subjects differ from manifest")
     definition = statement["predicate"]["buildDefinition"]
     if (
-        definition["externalParameters"]["source"]
+        definition["buildType"]
+        != f"{REPOSITORY}/blob/{source['commit']}/docs/release-process.md#build-profile-v1"
+        or definition["externalParameters"]["source"]
         != f"git+{REPOSITORY}@{source['commit']}"
         or definition["externalParameters"]["sourceDateEpoch"] != SOURCE_DATE_EPOCH
     ):
         raise ValueError("provenance source or build epoch mismatch")
-    dependencies = {
-        item["uri"]: item["digest"] for item in definition["resolvedDependencies"]
-    }
-    for name, digest in manifest["inputs_sha256"].items():
-        if dependencies.get(name) != {"sha256": digest}:
-            raise ValueError("provenance input differs from manifest")
-    byproducts = statement["predicate"]["runDetails"]["byproducts"]
+    expected_dependencies = [
+        {
+            "uri": f"git+{REPOSITORY}@{source['commit']}",
+            "digest": {"gitCommit": source["commit"]},
+        },
+        *[
+            {"uri": name, "digest": {"sha256": digest}}
+            for name, digest in sorted(reviewed_inputs.items())
+        ],
+    ]
+    if definition["resolvedDependencies"] != expected_dependencies:
+        raise ValueError("provenance dependencies differ from reviewed inputs")
+    run_details = statement["predicate"]["runDetails"]
+    expected_builder = (
+        f"{REPOSITORY}/actions/workflows/ci.yml"
+        if builder["kind"] == "github-actions"
+        else "urn:aithos:local-release-build"
+    )
+    expected_invocation = (
+        f"{REPOSITORY}/actions/runs/{run_id}"
+        if builder["kind"] == "github-actions"
+        else f"local:{source['commit']}"
+    )
+    if run_details["builder"] != {"id": expected_builder} or run_details[
+        "metadata"
+    ] != {"invocationId": expected_invocation}:
+        raise ValueError("provenance builder or invocation differs from manifest")
+    byproducts = run_details["byproducts"]
     if byproducts != [
         {
             "name": "test-results.json",

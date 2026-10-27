@@ -3,6 +3,7 @@ from datetime import datetime, timezone, timedelta
 import hashlib
 import json
 import multiprocessing
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -24,6 +25,7 @@ subprocess.run(  # noqa: S603 - fixed test-only key generation
 SIGNERS = Path(SIGNER_DIR.name) / "allowed_signers"
 SIGNERS.write_text("fixture-authorizer " + SIGNER_KEY.with_suffix(".pub").read_text())
 SIGNER_HASH = hashlib.sha256(SIGNERS.read_bytes()).hexdigest()
+SIGNER_PRINCIPAL = "fixture-authorizer"
 NOW = datetime(2026, 10, 27, 12, 0, tzinfo=timezone.utc)
 FIREWALL = Path(__file__).parent / "fixtures/firewall/pass.json"
 SCRIPT = (
@@ -90,6 +92,7 @@ def setup_execution(temp, document=None, runner=None, now=NOW):
         document or signed_scope(budget_directory=str(Path(temp))),
         SIGNERS,
         SIGNER_HASH,
+        SIGNER_PRINCIPAL,
         now=now,
     )
     budget = Budget.initialize(scope, Path(temp), LEDGER_KEY, now=now)
@@ -160,7 +163,7 @@ class ScopeTests(unittest.TestCase):
 
     def test_validated_scope_is_snapshot_not_mutable_input(self):
         data = signed_scope()
-        scope = Scope(data, SIGNERS, SIGNER_HASH, now=NOW)
+        scope = Scope(data, SIGNERS, SIGNER_HASH, SIGNER_PRINCIPAL, now=NOW)
         data["max_connections"] = 500
         data["assets"][0]["address"] = "203.0.113.10"
         external_copy = scope.document
@@ -177,7 +180,7 @@ class ScopeTests(unittest.TestCase):
         data = signed_scope()
         data["max_connections"] = 99
         with self.assertRaisesRegex(ScopeDenied, "signature mismatch"):
-            Scope(data, SIGNERS, SIGNER_HASH, now=NOW)
+            Scope(data, SIGNERS, SIGNER_HASH, SIGNER_PRINCIPAL, now=NOW)
         with tempfile.TemporaryDirectory() as temp:
             wrong_signers = Path(temp) / "allowed_signers"
             wrong_signers.write_text(
@@ -188,6 +191,7 @@ class ScopeTests(unittest.TestCase):
                     signed_scope(),
                     wrong_signers,
                     hashlib.sha256(wrong_signers.read_bytes()).hexdigest(),
+                    SIGNER_PRINCIPAL,
                     now=NOW,
                 )
         for change in (
@@ -198,34 +202,51 @@ class ScopeTests(unittest.TestCase):
             {"approved_modules": ["reboot"]},
         ):
             with self.subTest(change=change), self.assertRaises(ScopeDenied):
-                Scope(signed_scope(**change), SIGNERS, SIGNER_HASH, now=NOW)
+                Scope(
+                    signed_scope(**change),
+                    SIGNERS,
+                    SIGNER_HASH,
+                    SIGNER_PRINCIPAL,
+                    now=NOW,
+                )
 
     def test_trusted_signer_bytes_are_pinned_and_malformed_signatures_fail(self):
+        with self.assertRaisesRegex(ScopeDenied, "principal differs"):
+            Scope(signed_scope(), SIGNERS, SIGNER_HASH, "other-authorizer", now=NOW)
         with tempfile.TemporaryDirectory() as temp:
             signer_copy = Path(temp) / "allowed_signers"
             signer_copy.write_bytes(SIGNERS.read_bytes())
             self.assertEqual(
-                Scope(signed_scope(), signer_copy, SIGNER_HASH, now=NOW).signer_sha256,
+                Scope(
+                    signed_scope(), signer_copy, SIGNER_HASH, SIGNER_PRINCIPAL, now=NOW
+                ).signer_sha256,
                 SIGNER_HASH,
             )
             signer_copy.write_bytes(SIGNERS.read_bytes() + b"# changed\n")
             with self.assertRaisesRegex(ScopeDenied, "fingerprint mismatch"):
-                Scope(signed_scope(), signer_copy, SIGNER_HASH, now=NOW)
+                Scope(
+                    signed_scope(), signer_copy, SIGNER_HASH, SIGNER_PRINCIPAL, now=NOW
+                )
             signer_copy.chmod(0o666)
             with self.assertRaisesRegex(ScopeDenied, "unsafe"):
                 Scope(
                     signed_scope(),
                     signer_copy,
                     hashlib.sha256(signer_copy.read_bytes()).hexdigest(),
+                    SIGNER_PRINCIPAL,
                     now=NOW,
                 )
+            pipe = Path(temp) / "signer-pipe"
+            os.mkfifo(pipe)
+            with self.assertRaises(ScopeDenied):
+                Scope(signed_scope(), pipe, SIGNER_HASH, SIGNER_PRINCIPAL, now=NOW)
         bad = signed_scope()
         bad["approval_signature"] = base64.b64encode(b"not an SSH signature").decode()
         with self.assertRaises(ScopeDenied):
-            Scope(bad, SIGNERS, SIGNER_HASH, now=NOW)
+            Scope(bad, SIGNERS, SIGNER_HASH, SIGNER_PRINCIPAL, now=NOW)
         bad["approval_signature"] = "A" * 16388
         with self.assertRaisesRegex(ScopeDenied, "oversized"):
-            Scope(bad, SIGNERS, SIGNER_HASH, now=NOW)
+            Scope(bad, SIGNERS, SIGNER_HASH, SIGNER_PRINCIPAL, now=NOW)
 
     def test_unauthorized_host_and_method_never_launch(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -246,6 +267,7 @@ class ScopeTests(unittest.TestCase):
                 ),
                 SIGNERS,
                 SIGNER_HASH,
+                SIGNER_PRINCIPAL,
                 now=NOW,
             )
 
@@ -283,6 +305,16 @@ class ScopeTests(unittest.TestCase):
             self.assertEqual(budget.snapshot()["connections_used"], 1)
             self.assertEqual(len(budget.snapshot()["violations"]), 1)
             self.assertEqual(budget.snapshot()["signer_sha256"], SIGNER_HASH)
+            self.assertEqual(
+                budget.snapshot()["authorization_identity"], SIGNER_PRINCIPAL
+            )
+
+    def test_corrupt_ledger_fails_as_scope_denial(self):
+        with tempfile.TemporaryDirectory() as temp:
+            scope, budget, _, _ = setup_execution(temp)
+            budget.path.write_text("{incomplete")
+            with self.assertRaisesRegex(ScopeDenied, "ledger is unreadable"):
+                Budget(scope, Path(temp), LEDGER_KEY)
 
     def test_budget_is_atomic_across_processes(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -328,7 +360,9 @@ class ScopeTests(unittest.TestCase):
                 ).hexdigest(),
             )
             try:
-                variant_scope = Scope(variant, SIGNERS, SIGNER_HASH, now=NOW)
+                variant_scope = Scope(
+                    variant, SIGNERS, SIGNER_HASH, SIGNER_PRINCIPAL, now=NOW
+                )
             except ScopeDenied:
                 pass  # OpenSSH rejected the altered representation.
             else:
@@ -436,10 +470,12 @@ class ScopeTests(unittest.TestCase):
             path = Path(temp) / "scope.json"
             path.write_text(json.dumps(signed_scope()))
             with self.assertRaisesRegex(ScopeDenied, "private regular file"):
-                Scope.load(path, SIGNERS, SIGNER_HASH, now=NOW)
+                Scope.load(path, SIGNERS, SIGNER_HASH, SIGNER_PRINCIPAL, now=NOW)
             path.chmod(0o600)
             self.assertEqual(
-                Scope.load(path, SIGNERS, SIGNER_HASH, now=NOW).document["scope_id"],
+                Scope.load(
+                    path, SIGNERS, SIGNER_HASH, SIGNER_PRINCIPAL, now=NOW
+                ).document["scope_id"],
                 "fictional-scope",
             )
 
