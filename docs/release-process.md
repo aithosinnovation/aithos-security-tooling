@@ -44,4 +44,4 @@ Verify the uv binary against its official PyPI or release checksum before using 
 
 ## Publication decision
 
-Before a tag or public release, the founder must approve Aithos publication rights, the MIT grant, trademark use, the exact merged commit, the verified CI artifact hashes, any security contact, repository visibility and publication destination. A reviewer must confirm no actual assessment material or private endpoint appears in Git history or the exact artifacts. The [candidate checklist](release-candidate.md) records remaining technical and operational gates.
+Before a tag or public release, the release owner must verify publication rights, the MIT grant, trademark use, the exact merged commit, CI artifact hashes, security reporting, repository visibility and destination. A reviewer must confirm no actual assessment material or private endpoint appears in Git history or the exact artifacts. The [release verification note](release-candidate.md) explains what the build checks establish.

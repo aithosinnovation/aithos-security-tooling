@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.1.0 candidate
+## v0.1.0
 
 - Import selected, minimized evidence and produce reproducible JSON and Markdown reports.
 - Keep reviewer-confirmed findings, scanner candidates, collection errors, historical records and untested controls distinct.
