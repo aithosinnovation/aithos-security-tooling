@@ -6,7 +6,9 @@
 **Engagement dates/time zone:** [window]
 **Emergency stop contact and channel:** [details]
 **Structured scope ID/version and SHA256:** [identifier/version/hash of approved scope body]
-**Approval key custodian:** [authorized role; do not put key in this document]
+**Authorizer private-key custodian:** [authorized role; do not put key in this document]
+**Trusted public signer file custodian:** [authorized role and protected storage]
+**Ledger key and storage custodian:** [authorized role and protected storage]
 **Connection/request budget and concurrency:** [numbers; retries consume budget]
 **Maximum session duration and expiration UTC:** [limits]
 

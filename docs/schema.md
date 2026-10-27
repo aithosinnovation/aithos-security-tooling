@@ -2,7 +2,7 @@
 
 ## Case manifest
 
-Required top-level fields: `schema`, `authorized` (literal JSON boolean `true`), `client_id`, `assessment_id`, `as_of_utc`, `scope`, `limitations`, `assets`, `permitted_methods`, and `evidence`. Raw live firewall evidence additionally requires `scope_id` and `scope_sha256`. The separate executable signed scope uses `aithos.scope/1.0`; a case manifest is not a signed approval.
+Required top-level fields: `schema`, `authorized` (literal JSON boolean `true`), `client_id`, `assessment_id`, `as_of_utc`, `scope`, `limitations`, `assets`, `permitted_methods`, and `evidence`. Raw firewall evidence additionally requires declared `scope_id` and `scope_sha256`; the offline importer does not verify their signature. The separate executable signed scope uses `aithos.scope/1.0`; a case manifest is not a signed approval.
 
 Each asset has an `id` and `description`. Each evidence entry has `path`, `kind`, `asset_id`, `method`, `tool`, `version`, and `observed_utc`. The path is relative to the case directory. `as_of_utc` and known `observed_utc` values must use `YYYY-MM-DDTHH:MM:SSZ`; use `unknown` when the source time is not trustworthy.
 

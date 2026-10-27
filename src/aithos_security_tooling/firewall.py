@@ -144,7 +144,7 @@ def normalize(data):
                 "state": state,
                 "observation": observation,
                 "criterion": CRITERION,
-                "confidence": "direct-selected-field"
+                "confidence": "parsed-selected-field-unverified"
                 if state in ("PASS", "FAIL")
                 else "unresolved",
                 "review_required": state in ("ERROR", "FAIL"),

@@ -237,6 +237,31 @@ class ScopeTests(unittest.TestCase):
     def test_budget_path_is_signed_and_cannot_be_reinitialized(self):
         with tempfile.TemporaryDirectory() as temp:
             scope, budget, _, _ = setup_execution(temp)
+            document = signed_scope(budget_directory=str(Path(temp)))
+            variant = dict(document)
+            variant["approval_signature"] = base64.b64encode(
+                base64.b64decode(document["approval_signature"]) + b"\n"
+            ).decode()
+            self.assertEqual(
+                scope.digest,
+                hashlib.sha256(
+                    canonical(
+                        {
+                            key: value
+                            for key, value in document.items()
+                            if key != "approval_signature"
+                        }
+                    )
+                ).hexdigest(),
+            )
+            try:
+                variant_scope = Scope(variant, SIGNERS, now=NOW)
+            except ScopeDenied:
+                pass  # OpenSSH rejected the altered representation.
+            else:
+                self.assertEqual(variant_scope.digest, scope.digest)
+                with self.assertRaisesRegex(ScopeDenied, "already initialized"):
+                    Budget.initialize(variant_scope, Path(temp), LEDGER_KEY, now=NOW)
             with self.assertRaisesRegex(ScopeDenied, "already initialized"):
                 Budget.initialize(scope, Path(temp), LEDGER_KEY, now=NOW)
             with tempfile.TemporaryDirectory() as other:

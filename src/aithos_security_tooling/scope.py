@@ -240,7 +240,15 @@ class Scope:
             by_id[asset["id"]] = asset
         self._document = json.loads(canonical(document))
         self._assets = {name: dict(asset) for name, asset in by_id.items()}
-        self.digest = hashlib.sha256(canonical(self._document)).hexdigest()
+        self.digest = hashlib.sha256(
+            canonical(
+                {
+                    key: value
+                    for key, value in self._document.items()
+                    if key != "approval_signature"
+                }
+            )
+        ).hexdigest()
         self.expires = expires
 
     @property
