@@ -1,0 +1,7 @@
+{
+  "selection_note": "Synthetic Windows flags exercise both historical-control and potential-issue branches; no real system was examined.",
+  "controls": [
+    {"id": "demo_firewall_enabled", "title": "Fictional firewall enabled flag", "passed": true, "observation": "Synthetic true flag"},
+    {"id": "demo_smb1_disabled", "title": "Fictional SMB1 disabled flag", "passed": false, "observation": "Synthetic false flag requiring validation if observed on a real asset"}
+  ]
+}

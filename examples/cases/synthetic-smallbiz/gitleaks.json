@@ -1,0 +1,10 @@
+[
+  {
+    "RuleID": "generic-api-key",
+    "File": "src/demo.py",
+    "StartLine": 7,
+    "Fingerprint": "synthetic-fingerprint-1",
+    "Secret": "REDACTED",
+    "Match": "REDACTED"
+  }
+]

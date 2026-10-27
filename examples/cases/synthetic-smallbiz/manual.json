@@ -1,0 +1,34 @@
+{
+  "findings": [
+    {
+      "root_cause": "fictional-debug-route-enabled",
+      "title": "Fictional debug route enabled",
+      "status": "confirmed configuration weakness",
+      "priority": "medium",
+      "observation": "Synthetic configuration flag only; no request was sent",
+      "impact": "A real deployment could expose diagnostic data if the route were reachable",
+      "controls": "None assessed in this fictional example",
+      "recommendation": "Disable or protect the route after owner-approved testing",
+      "owner": "Fictional application owner",
+      "verification": "Inspect the intended deployment and verify the route is unavailable to unauthorized users",
+      "residual_risk": "Unknown outside this fixture",
+      "reviewer_disposition": "Synthetic demonstration, not an independent review",
+      "original_ids": ["SYN-01"]
+    },
+    {
+      "root_cause": "src/demo.py:generic-api-key:7",
+      "title": "Fictional browser storage key is not a credential",
+      "status": "false positive",
+      "priority": "informational",
+      "observation": "Synthetic redacted scanner match represents a non-secret storage label",
+      "impact": "No credential exposure in this fictional example",
+      "controls": "Manual type/context review in fixture",
+      "recommendation": "Retain the adjudication and re-evaluate if source meaning changes",
+      "owner": "Fictional reviewer",
+      "verification": "Review source context in a real engagement without printing secret values",
+      "residual_risk": "None established for this synthetic match",
+      "reviewer_disposition": "Synthetic manual classification only",
+      "original_ids": ["SYN-GL01"]
+    }
+  ]
+}

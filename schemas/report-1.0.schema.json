@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aithos:security-tooling:report:1.0",
+  "title": "Aithos Security Tooling normalized report 1.0",
+  "type": "object",
+  "required": [
+    "schema",
+    "manifest_sha256",
+    "client_id",
+    "assessment_id",
+    "as_of_utc",
+    "scope",
+    "limitations",
+    "assets",
+    "evidence",
+    "findings",
+    "review_status"
+  ],
+  "properties": {
+    "schema": {
+      "const": "aithos.findings/1.0"
+    },
+    "manifest_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "client_id": {
+      "type": "string"
+    },
+    "assessment_id": {
+      "type": "string"
+    },
+    "as_of_utc": {
+      "type": "string"
+    },
+    "scope": {
+      "type": "string"
+    },
+    "limitations": {
+      "type": "string"
+    },
+    "review_status": {
+      "type": "string"
+    },
+    "assets": {
+      "type": "array"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "path",
+          "kind",
+          "method",
+          "tool",
+          "version",
+          "observed_utc",
+          "sha256"
+        ]
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "asset_id",
+          "root_cause",
+          "status",
+          "priority",
+          "evidence",
+          "original_ids"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ATH-[0-9A-F]{12}$"
+          },
+          "asset_id": {
+            "type": "string"
+          },
+          "root_cause": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array"
+          },
+          "original_ids": {
+            "type": "array"
+          }
+        }
+      }
+    }
+  }
+}

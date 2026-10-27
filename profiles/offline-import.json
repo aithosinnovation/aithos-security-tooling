@@ -1,0 +1,10 @@
+{
+  "profile_id": "offline-import-v1",
+  "description": "Read minimized local evidence and write local reports only",
+  "permitted_methods": ["synthetic-import", "authorized-record-review"],
+  "network_requests": false,
+  "subprocesses": false,
+  "production_secrets": false,
+  "maximum_evidence_file_bytes": 8388608,
+  "authorization_required": "written owner authority for any real case; fixture flag alone is insufficient"
+}

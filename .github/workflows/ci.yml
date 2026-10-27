@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONPATH: src
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.11', '3.12']
+    steps:
+      - name: Checkout without persistent credentials
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Syntax, style and dependency declaration
+        run: |
+          python -m compileall -q src tests scripts
+          python scripts/check_style.py
+          python scripts/check_public_boundary.py
+          python scripts/validate_schemas.py
+          python -m pip check
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Reproduce synthetic report
+        run: |
+          python -m aithos_security_tooling.assess examples/cases/synthetic-smallbiz _generated
+          python scripts/verify_example.py _generated
+          cmp _generated/assessment.json examples/reports/assessment.json
+          cmp _generated/assessment.md examples/reports/assessment.md
+
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout full repository history
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Download pinned Gitleaks and verify archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error --retry 3 \
+            --output /tmp/gitleaks.tar.gz \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tar.gz' | sha256sum --check --status
+          mkdir -p /tmp/aithos-gitleaks
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp/aithos-gitleaks gitleaks
+          /tmp/aithos-gitleaks/gitleaks version
+      - name: Scan history and tracked checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/aithos-gitleaks/gitleaks git --redact --no-banner --timeout 120 .
+          /tmp/aithos-gitleaks/gitleaks dir --redact --no-banner --timeout 120 .
