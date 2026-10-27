@@ -118,7 +118,7 @@ Evidence: gitleaks\.json, manual\.json
 
 - trivy\.json: synthetic Trivy-shaped fixture fixture-1; method synthetic-import; observed unknown; SHA256 ef17690ca1344c72c34e3adfda84db0a45262c9f71d374e8ae0a1ad2b475c5ca
 - gitleaks\.json: synthetic Gitleaks-shaped fixture fixture-1; method synthetic-import; observed unknown; SHA256 4bd72f158bcee49b41e576278440be220acc742e13304c31d0404819f70dffea
-- windows\.json: synthetic control fixture fixture-1; method synthetic-import; observed unknown; SHA256 90faf71b535fe6b17d50c30b9d9f8e7de6d43a4b346575193439bb236e4794f8
+- windows\.json: synthetic control fixture fixture-1; method synthetic-import; observed unknown; SHA256 90faf71b535fe6b17d50c30b9d9f8e7de6d43a4b346575193439bb236e4794f8; basis historical
 
   Selection: Synthetic Windows flags exercise both historical-control and potential-issue branches; no real system was examined\.
 - manual\.json: fictional reviewer fixture fixture-1; method synthetic-import; observed unknown; SHA256 b35cb046b5e481200eea0af6ad9760e382f1459f03bcd2c4661194f0c66a494d
