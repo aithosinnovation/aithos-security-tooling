@@ -10,9 +10,8 @@ Python 3.10 or newer is required. Runtime code uses only the Python standard lib
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install --no-deps -e .
-.venv/bin/python -m unittest discover -s tests -v
-.venv/bin/python -m aithos_security_tooling.assess examples/cases/synthetic-smallbiz _generated
+PYTHONPATH=src .venv/bin/python scripts/run_tests.py
+PYTHONPATH=src .venv/bin/python -m aithos_security_tooling.assess examples/cases/synthetic-smallbiz _generated
 ```
 
 The example is wholly fictional. Open `_generated/assessment.md` and `_generated/assessment.json`. The output directory is private to the current user on POSIX systems. Do not use the fixture's `authorized: true` flag as a substitute for written authority in a real engagement.
@@ -34,7 +33,7 @@ The linked offline profile remains documentation for operators. The case manifes
 
 - [Architecture and schema](docs/architecture.md)
 - [Signed scope and connection budget](docs/scope-enforcement.md) and [Windows Firewall collector](docs/firewall-collector.md)
-- [Build dependency security](docs/dependency-security.md) and [release candidate checklist](docs/release-candidate.md)
+- [Build dependency security](docs/dependency-security.md), [release process](docs/release-process.md) and [release candidate checklist](docs/release-candidate.md)
 - [Assessment safety and authorization](docs/safety.md)
 - [Offline execution profile](profiles/offline-import.json) and [generic report template](templates/assessment-report.md)
 - [Development and CI reproduction](docs/development.md)

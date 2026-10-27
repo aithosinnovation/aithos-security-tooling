@@ -1,4 +1,4 @@
-"""Independently signed scope and process-shared budgets for the optional collector."""
+"""Signed scope verification and process-shared budgets for the optional collector."""
 
 import base64
 from datetime import datetime, timezone
@@ -74,7 +74,7 @@ def require_int(value, name, minimum, maximum):
 
 
 class Scope:
-    def __init__(self, document, allowed_signers, now=None):
+    def __init__(self, document, allowed_signers, expected_signer_sha256, now=None):
         if not isinstance(document, dict) or set(document) != FIELDS:
             raise ScopeDenied("scope fields do not match version 1.0")
         if document["schema"] != SCOPE_SCHEMA:
@@ -91,27 +91,39 @@ class Scope:
             raise ScopeDenied("invalid approval signature")
         if len(signature) > 16384:
             raise ScopeDenied("approval signature is oversized")
-        signer_file = Path(allowed_signers)
-        if (
-            signer_file.is_symlink()
-            or not signer_file.is_file()
-            or stat.S_IMODE(signer_file.stat().st_mode) & 0o022
+        if not isinstance(expected_signer_sha256, str) or not re.fullmatch(
+            r"[0-9a-f]{64}", expected_signer_sha256
         ):
-            raise ScopeDenied("trusted signer file is unsafe")
+            raise ScopeDenied("trusted signer fingerprint is missing or invalid")
+        signer_file = Path(allowed_signers)
         try:
+            fd = os.open(signer_file, os.O_RDONLY | os.O_NOFOLLOW)
+            with os.fdopen(fd, "rb") as trusted:
+                mode = os.fstat(trusted.fileno()).st_mode
+                if not stat.S_ISREG(mode) or stat.S_IMODE(mode) & 0o022:
+                    raise ScopeDenied("trusted signer file is unsafe")
+                signer_bytes = trusted.read(16385)
+            if len(signer_bytes) > 16384:
+                raise ScopeDenied("trusted signer file is oversized")
+            signer_digest = hashlib.sha256(signer_bytes).hexdigest()
+            if not hmac.compare_digest(signer_digest, expected_signer_sha256):
+                raise ScopeDenied("trusted signer fingerprint mismatch")
             raw_signature = base64.b64decode(signature, validate=True)
             if not raw_signature.startswith(b"-----BEGIN SSH SIGNATURE-----"):
                 raise ValueError("unsupported signature")
             with tempfile.TemporaryDirectory() as temp:
                 sig_path = Path(temp) / "scope.sig"
                 sig_path.write_bytes(raw_signature)
+                signer_copy = Path(temp) / "allowed_signers"
+                signer_copy.write_bytes(signer_bytes)
+                signer_copy.chmod(0o600)
                 result = subprocess.run(  # noqa: S603 - fixed ssh-keygen executable and bounded validated arguments
                     [
                         "/usr/bin/ssh-keygen",
                         "-Y",
                         "verify",
                         "-f",
-                        str(signer_file),
+                        str(signer_copy),
                         "-I",
                         document["authorization_identity"],
                         "-n",
@@ -126,6 +138,8 @@ class Scope:
                     timeout=5,
                     check=False,
                 )
+        except ScopeDenied:
+            raise
         except (ValueError, OSError, subprocess.TimeoutExpired) as ex:
             raise ScopeDenied("approval signature verification failed") from ex
         if result.returncode != 0:
@@ -249,6 +263,7 @@ class Scope:
                 }
             )
         ).hexdigest()
+        self.signer_sha256 = signer_digest
         self.expires = expires
 
     @property
@@ -257,7 +272,7 @@ class Scope:
         return json.loads(canonical(self._document))
 
     @classmethod
-    def load(cls, path, allowed_signers, now=None):
+    def load(cls, path, allowed_signers, expected_signer_sha256, now=None):
         path = Path(path)
         if (
             path.is_symlink()
@@ -266,7 +281,7 @@ class Scope:
         ):
             raise ScopeDenied("scope file must be a private regular file")
         document, _ = read_json(path)
-        return cls(document, allowed_signers, now=now)
+        return cls(document, allowed_signers, expected_signer_sha256, now=now)
 
     def authorize(self, asset_id, module, method, now=None):
         if (now or utc_now()) >= self.expires:
@@ -325,6 +340,7 @@ class Budget:
             raise ScopeDenied("budget parent must be a private directory")
         state = {
             "scope_sha256": scope.digest,
+            "signer_sha256": scope.signer_sha256,
             "started_utc": (now or utc_now()).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "connections_used": 0,
             "requests_used": 0,
@@ -369,6 +385,7 @@ class Budget:
                 not isinstance(signature, str)
                 or not hmac.compare_digest(signature, self._signature(self._key, state))
                 or state.get("scope_sha256") != self.scope.digest
+                or state.get("signer_sha256") != self.scope.signer_sha256
             ):
                 raise ScopeDenied("budget ledger integrity failure")
             return stream, state

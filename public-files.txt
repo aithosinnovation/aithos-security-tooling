@@ -18,6 +18,7 @@ docs/licensing.md
 docs/limitations.md
 docs/release-candidate.md
 docs/release-notes.md
+docs/release-process.md
 docs/roadmap.md
 docs/safety.md
 docs/schema.md
@@ -33,12 +34,17 @@ profiles/offline-import.json
 public-files.txt
 pyproject.toml
 requirements-ci.txt
+requirements-ci.lock
+requirements-audit.txt
+requirements-audit.lock
 schemas/manifest-1.0.schema.json
 schemas/report-1.0.schema.json
 schemas/scope-1.0.schema.json
 scripts/check_public_boundary.py
 scripts/check_style.py
 scripts/inspect_artifacts.py
+scripts/release_manifest.py
+scripts/run_tests.py
 scripts/normalize_sdist.py
 scripts/validate_schemas.py
 scripts/verify_example.py

@@ -10,6 +10,7 @@ permissions:
 
 env:
   PYTHONPATH: src
+  SOURCE_DATE_EPOCH: '1793088000'
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -33,7 +34,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Install pinned development and build tools
-        run: python -m pip install --disable-pip-version-check -r requirements-ci.txt
+        run: python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r requirements-ci.lock
       - name: Syntax, style and dependency declaration
         run: |
           python -m compileall -q src tests scripts
@@ -44,7 +45,7 @@ jobs:
           ruff check src tests scripts --select E4,E7,E9,F,S
           ruff format --check src tests scripts
       - name: Unit tests
-        run: python -m unittest discover -s tests -v
+        run: python scripts/run_tests.py
       - name: Reproduce synthetic report
         run: |
           python -m aithos_security_tooling.assess examples/cases/synthetic-smallbiz _generated
@@ -52,17 +53,37 @@ jobs:
           cmp _generated/assessment.json examples/reports/assessment.json
           cmp _generated/assessment.md examples/reports/assessment.md
       - name: Build and inspect release candidate artifacts
-        env:
-          SOURCE_DATE_EPOCH: '1793088000'
         run: |
-          python -m build --sdist --wheel --outdir dist
+          python -m build --no-isolation --sdist --wheel --outdir dist
           python scripts/normalize_sdist.py dist/aithos_security_tooling-0.1.0.tar.gz
           python scripts/inspect_artifacts.py dist
-          python -m build --sdist --wheel --outdir dist-repeat
+          python -m build --no-isolation --sdist --wheel --outdir dist-repeat
           python scripts/normalize_sdist.py dist-repeat/aithos_security_tooling-0.1.0.tar.gz
           python scripts/inspect_artifacts.py dist-repeat
           cmp dist/aithos_security_tooling-0.1.0.tar.gz dist-repeat/aithos_security_tooling-0.1.0.tar.gz
           cmp dist/aithos_security_tooling-0.1.0-py3-none-any.whl dist-repeat/aithos_security_tooling-0.1.0-py3-none-any.whl
+      - name: Install and smoke-test the built wheel
+        run: |
+          PYTHONPATH= python -m pip install --disable-pip-version-check --no-index --no-deps --force-reinstall dist/aithos_security_tooling-0.1.0-py3-none-any.whl
+          PYTHONPATH= python -c 'import aithos_security_tooling.assess, aithos_security_tooling.scope; print("installed wheel import passed")'
+      - name: Record unsigned release provenance
+        if: matrix.python == '3.12'
+        run: |
+          python scripts/release_manifest.py
+          python scripts/release_manifest.py --verify --expected-commit "$GITHUB_SHA"
+      - name: Retain inspected private candidate and provenance
+        if: matrix.python == '3.12'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: aithos-v0.1.0-candidate-${{ github.sha }}
+          path: |
+            dist/aithos_security_tooling-0.1.0.tar.gz
+            dist/aithos_security_tooling-0.1.0-py3-none-any.whl
+            _generated/test-results.json
+            _generated/release-manifest.json
+            _generated/provenance.intoto.json
+          if-no-files-found: error
+          retention-days: 7
 
   dependencies:
     runs-on: ubuntu-24.04
@@ -78,8 +99,9 @@ jobs:
           python-version: '3.12'
       - name: Audit pinned build and development requirements
         run: |
-          python -m pip install --disable-pip-version-check -r requirements-ci.txt
-          pip-audit --requirement requirements-ci.txt --progress-spinner off
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r requirements-audit.lock
+          pip-audit --requirement requirements-ci.lock --require-hashes --disable-pip --progress-spinner off
+          pip-audit --requirement requirements-audit.lock --require-hashes --disable-pip --progress-spinner off
 
   secrets:
     runs-on: ubuntu-24.04

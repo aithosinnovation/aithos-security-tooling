@@ -94,9 +94,10 @@ def error_results(code, scope, asset_id, raw_path=None, raw_hash="unknown"):
         "completed_utc": "unknown",
         "scope_id": scope.document["scope_id"],
         "scope_sha256": scope.digest,
+        "signer_sha256": scope.signer_sha256,
         "asset_id": asset_id,
         "source_sha256": raw_hash,
-        "raw_evidence_path": str(raw_path) if raw_path else None,
+        "raw_evidence_file": raw_path.name if raw_path else None,
         "results": [
             {
                 "control_id": f"firewall_{name.lower()}",
@@ -242,9 +243,10 @@ class ScopeExecutor:
             parsed.update(
                 scope_id=self.scope.document["scope_id"],
                 scope_sha256=self.scope.digest,
+                signer_sha256=self.scope.signer_sha256,
                 asset_id=asset_id,
                 source_sha256=raw_hash,
-                raw_evidence_path=str(raw_path) if raw_path else None,
+                raw_evidence_file=raw_path.name if raw_path else None,
             )
             return parsed
         finally:
