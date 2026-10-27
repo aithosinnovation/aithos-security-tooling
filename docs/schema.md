@@ -12,9 +12,11 @@ Kinds:
 |---|---|---|
 | `manual` | `{"findings": [...]}` with root cause, title, status and priority | Reviewer-supplied disposition; conflicts error. |
 | `trivy` | Trivy JSON vulnerability report | Advisory candidate, `unrated`; unsupported result classes and missing advisory identities error. |
-| `gitleaks` | Minimized JSON array with literal `Secret` and `Match` values `REDACTED` | Secret candidate, `unrated`; raw matches error. |
+| `gitleaks` | Reviewed, minimized JSON array with only `Secret`, `Match`, `File`, `RuleID`, `StartLine` and `Fingerprint`; the first two must be literal `REDACTED` | Secret candidate, `unrated`; raw matches error. |
 | `windows_baseline` | Selected controls with literal boolean `passed` | Historical control or unrated potential issue; no live claim. |
 
 Allowed statuses are defined in `assess.py` and include confirmed vulnerability, confirmed configuration weakness, potential requiring validation, defense in depth, false positive, previously remediated, not applicable, accepted residual risk, observed control and historical control. Priorities are categorical: critical, high, medium, low, informational and unrated. No scanner rating is mapped automatically to a priority.
 
 The report JSON includes the manifest SHA256, case metadata, asset list, per-evidence hashes/tool/version/time, normalized findings and review state. Markdown is rendered from the same result object. The example case is fictional and is the only case intended to be tracked in this repository.
+
+A raw or merely `gitleaks --redact` report may still include surrounding match text and other fields. Minimize it locally before import; the adapter rejects unsupported or partially redacted hits.

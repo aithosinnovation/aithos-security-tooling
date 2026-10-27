@@ -54,17 +54,23 @@ def extract_candidates(kind, data):
                 })
         return candidates
     if kind == "gitleaks":
+        if not isinstance(data, list):
+            raise ValueError("Gitleaks input must be a minimized list")
         candidates = []
         for hit in data:
+            if not isinstance(hit, dict) or set(hit) - {"Secret", "Match", "File", "RuleID", "StartLine", "Fingerprint"}:
+                raise ValueError("unsupported Gitleaks fields")
             if hit.get("Secret") != "REDACTED" or hit.get("Match") != "REDACTED":
                 raise ValueError("Gitleaks input must be redacted before import")
+            if not all(isinstance(hit.get(key), str) and hit[key] for key in ("File", "RuleID", "Fingerprint")) or type(hit.get("StartLine")) is not int or hit["StartLine"] < 1:
+                raise ValueError("Gitleaks hit lacks identity")
             candidates.append({
-                "root_cause": f"{hit.get('File','')}:{hit.get('RuleID','')}:{hit.get('StartLine','')}",
+                "root_cause": f"{hit['File']}:{hit['RuleID']}:{hit['StartLine']}",
                 "title": "Potential secret indicator",
                 "observation": "Redacted scanner match; examine locally",
                 "status": "potential requiring validation",
                 "priority": "unrated",
-                "original_ids": [hit.get("Fingerprint", "")],
+                "original_ids": [hit["Fingerprint"]],
             })
         return candidates
     raise ValueError("unsupported evidence kind")

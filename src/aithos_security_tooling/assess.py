@@ -119,6 +119,7 @@ def run(case):
         raise ValueError("missing or duplicate assets")
     findings = {}
     manual_seen = {}
+    unresolved_conflicts = set()
     records = []
     for e in manifest["evidence"]:
         only_keys(e, {"path", "kind", "asset_id", "method", "tool", "version", "observed_utc"}, "evidence")
@@ -145,14 +146,19 @@ def run(case):
                 old = findings[f["id"]]
                 if old["root_cause"] != f["root_cause"] or old["asset_id"] != f["asset_id"]:
                     raise ValueError("stable ID collision")
+                if e["kind"] != "manual" and f["id"] not in manual_seen and (old["status"], old["priority"]) != (f["status"], f["priority"]):
+                    unresolved_conflicts.add(f["id"])
                 old["evidence"].extend(f["evidence"])
                 old["original_ids"] = sorted(set(old["original_ids"] + f["original_ids"]))
                 if e["kind"] == "manual":
+                    unresolved_conflicts.discard(f["id"])
                     f["evidence"] = old["evidence"]
                     f["original_ids"] = old["original_ids"]
                     findings[f["id"]] = f
             else:
                 findings[f["id"]] = f
+    if unresolved_conflicts:
+        raise ValueError("conflicting non-manual dispositions require manual adjudication")
     result = {"schema": SCHEMA, "manifest_sha256": manifest_sha, "client_id": client, "assessment_id": clean(manifest["assessment_id"], "assessment_id"), "as_of_utc": manifest["as_of_utc"], "scope": clean(manifest["scope"], "scope"), "limitations": clean(manifest["limitations"], "limitations"), "assets": asset_list, "evidence": records, "findings": sorted(findings.values(), key=lambda x: x["id"]), "review_status": clean(manifest.get("review_status", "pending"), "review_status")}
     return result
 

@@ -186,6 +186,33 @@ class AssessmentTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             check_required({"required": ["authorized"], "properties": {"authorized": {"const": True}}}, {"authorized": 1})
 
+    def test_conflicting_windows_controls_need_manual_adjudication(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            manifest = {"schema": "aithos.findings/1.0", "authorized": True, "client_id": "fiction", "assessment_id": "case", "as_of_utc": "2026-10-26T00:00:00Z", "scope": "fixture", "limitations": "synthetic", "assets": [{"id": "machine", "description": "fictional"}], "permitted_methods": ["offline"], "evidence": [{"path": "windows.json", "kind": "windows_baseline", "asset_id": "machine", "method": "offline", "tool": "fixture", "version": "1", "observed_utc": "unknown"}]}
+            controls = {"controls": [{"id": "flag", "title": "Control", "passed": True, "observation": "fictional"}, {"id": "flag", "title": "Control", "passed": False, "observation": "fictional"}]}
+            (base / "manifest.json").write_text(json.dumps(manifest))
+            (base / "windows.json").write_text(json.dumps(controls))
+            with self.assertRaisesRegex(ValueError, "conflicting non-manual"):
+                run(base)
+            manifest["evidence"].append({"path": "manual.json", "kind": "manual", "asset_id": "machine", "method": "offline", "tool": "reviewer", "version": "1", "observed_utc": "unknown"})
+            (base / "manifest.json").write_text(json.dumps(manifest))
+            (base / "manual.json").write_text(json.dumps({"findings": [{"root_cause": "flag", "title": "Adjudicated control", "status": "potential requiring validation", "priority": "unrated"}]}))
+            result = run(base)
+            self.assertEqual(len(result["findings"]), 1)
+            self.assertEqual(result["findings"][0]["status"], "potential requiring validation")
+            self.assertEqual(len(result["findings"][0]["evidence"]), 3)
+            manifest["evidence"].reverse()
+            (base / "manifest.json").write_text(json.dumps(manifest))
+            self.assertEqual(run(base)["findings"][0]["status"], "potential requiring validation")
+
+    def test_gitleaks_malformed_input_fails_closed(self):
+        from aithos_security_tooling.adapters import extract_candidates
+        hit = {"Secret": "REDACTED", "Match": "REDACTED", "File": "src/demo.py", "RuleID": "synthetic", "StartLine": 1, "Fingerprint": "fictional-fingerprint"}
+        for payload in ({}, [{"Secret": "REDACTED", "Match": "REDACTED"}], [{**hit, "StartLine": "1"}], [{**hit, "Author": "fictional"}]):
+            with self.subTest(payload=payload), self.assertRaises(ValueError):
+                extract_candidates("gitleaks", payload)
+
 
 
 if __name__ == "__main__":

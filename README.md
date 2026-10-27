@@ -26,7 +26,7 @@ The example is wholly fictional. Open `_generated/assessment.md` and `_generated
 - Matching machine-readable JSON and human-readable Markdown from one result object.
 - Local path, symlink, size, redacted-Gitleaks-input, timestamp and output-permission checks.
 
-The manifest is a **declared scope**, not cryptographic authorization. A human operator must check a signed engagement agreement and data-handling rules before creating or running a real case. Source inputs must already be minimized and free of credentials or sensitive personal data.
+The linked offline profile is documentation for operators; v0.1.0 does not load or enforce that file. The manifest is a **declared scope**, not cryptographic authorization. A human operator must check a signed engagement agreement and data-handling rules before creating or running a real case. Source inputs must already be minimized and free of credentials or sensitive personal data.
 
 ## Documentation
 
