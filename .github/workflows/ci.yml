@@ -65,8 +65,8 @@ jobs:
           cmp dist/aithos_security_tooling-0.1.0-py3-none-any.whl dist-repeat/aithos_security_tooling-0.1.0-py3-none-any.whl
       - name: Install and smoke-test the built wheel
         run: |
-          PYTHONPATH= python -m pip install --disable-pip-version-check --no-index --no-deps --force-reinstall dist/aithos_security_tooling-0.1.0-py3-none-any.whl
-          PYTHONPATH= python -c 'import aithos_security_tooling.assess, aithos_security_tooling.scope; print("installed wheel import passed")'
+          env -u PYTHONPATH python -m pip install --disable-pip-version-check --no-index --no-deps --force-reinstall dist/aithos_security_tooling-0.1.0-py3-none-any.whl
+          env -u PYTHONPATH python -c 'import aithos_security_tooling.assess, aithos_security_tooling.scope; print("installed wheel import passed")'
       - name: Record unsigned release provenance
         if: matrix.python == '3.12'
         run: |
