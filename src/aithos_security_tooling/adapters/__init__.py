@@ -8,8 +8,14 @@ def extract_candidates(kind, data):
     if kind == "manual":
         return data["findings"]
     if kind == "windows_baseline":
+        if not isinstance(data, dict) or not isinstance(data.get("controls"), list) or not data["controls"]:
+            raise ValueError("Windows baseline needs a non-empty controls list")
+        if set(data) - {"controls", "source_sha256", "source_modified_utc", "selection_note"}:
+            raise ValueError("unsupported Windows baseline fields")
         candidates = []
         for control in data["controls"]:
+            if not isinstance(control, dict) or set(control) - {"id", "title", "passed", "observation"} or not all(isinstance(control.get(key), str) and control[key] for key in ("id", "title", "observation")):
+                raise ValueError("invalid Windows control")
             if type(control["passed"]) is not bool:
                 raise ValueError("Windows control passed must be boolean")
             passed = control["passed"]

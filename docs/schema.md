@@ -13,7 +13,7 @@ Kinds:
 | `manual` | `{"findings": [...]}` with root cause, title, status and priority | Reviewer-supplied disposition; conflicts error. |
 | `trivy` | Trivy JSON vulnerability report | Advisory candidate, `unrated`; unsupported result classes and missing advisory identities error. |
 | `gitleaks` | Reviewed, minimized JSON array with only `Secret`, `Match`, `File`, `RuleID`, `StartLine` and `Fingerprint`; the first two must be literal `REDACTED` | Secret candidate, `unrated`; raw matches error. |
-| `windows_baseline` | Selected controls with literal boolean `passed` | Historical control or unrated potential issue; no live claim. |
+| `windows_baseline` | Non-empty selected controls list with literal boolean `passed` | Historical control or unrated potential issue; conflicting states require manual adjudication; no live claim. |
 
 Allowed statuses are defined in `assess.py` and include confirmed vulnerability, confirmed configuration weakness, potential requiring validation, defense in depth, false positive, previously remediated, not applicable, accepted residual risk, observed control and historical control. Priorities are categorical: critical, high, medium, low, informational and unrated. No scanner rating is mapped automatically to a priority.
 

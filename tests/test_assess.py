@@ -213,6 +213,12 @@ class AssessmentTests(unittest.TestCase):
             with self.subTest(payload=payload), self.assertRaises(ValueError):
                 extract_candidates("gitleaks", payload)
 
+    def test_windows_empty_and_malformed_controls_fail_closed(self):
+        from aithos_security_tooling.adapters import extract_candidates
+        for payload in ({"controls": []}, {"controls": "none"}, {"controls": [{"id": "flag", "title": "Flag", "passed": True, "observation": "synthetic", "owner_email": "fictional"}]}, {"controls": [{"id": "", "title": "Flag", "passed": True, "observation": "synthetic"}]}):
+            with self.subTest(payload=payload), self.assertRaises(ValueError):
+                extract_candidates("windows_baseline", payload)
+
 
 
 if __name__ == "__main__":
