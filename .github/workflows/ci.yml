@@ -34,7 +34,8 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Install pinned development and build tools
-        run: python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r requirements-ci.lock
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r requirements-ci.lock
       - name: Syntax, style and dependency declaration
         run: |
           python -m compileall -q src tests scripts
