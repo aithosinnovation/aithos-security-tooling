@@ -1,9 +1,9 @@
 # Roadmap
 
-1. Complete a clean-repository independent review and first private GitHub CI run. Resolve any blocking supply-chain, privacy or parser findings.
-2. Add formal case schema validation, adapter-specific test corpora and deterministic migration rules for future schema versions.
-3. Validate a second **live**, Aithos-controlled environment under written scope without repeating completed remediation or disrupting workloads.
-4. Design a signed authorization gate and a sandboxed runner before adding active scanner execution.
-5. Test client isolation, encryption/retention operations, Windows behavior and a supervised nonregulated pilot.
+1. Complete Phase 5 independent review and private CI. Resolve blocking supply-chain, authorization, collector and artifact findings.
+2. Obtain separately approved scope for any further live collector test; validate stop handling, connection accounting and platform behavior under supervision.
+3. Harden signer and ledger separation, add formal JSON Schema validation and case migration rules, and test client isolation and retention operations.
+4. Validate Windows ACL behavior, collector timestamps, remote-process cancellation and supervised recovery of a crashed budget ledger.
+5. Conduct a supervised nonregulated pilot with written contracts, professional review, support procedures and incident escalation.
 
 Public publication, commercial use and regulated compliance claims are separate decisions after evidence supports them.

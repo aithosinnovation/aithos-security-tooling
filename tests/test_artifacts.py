@@ -1,0 +1,30 @@
+from pathlib import Path
+import tempfile
+import unittest
+import zipfile
+
+from scripts.inspect_artifacts import check_member, inspect_wheel
+
+
+class ArtifactTests(unittest.TestCase):
+    def test_private_path_and_content_rejected(self):
+        for name, data in (
+            ("pkg/../secret.txt", b"safe"),
+            ("pkg/.env", b"safe"),
+            ("pkg/config.txt", b"-----BEGIN " + b"OPENSSH PRIVATE KEY-----"),
+            ("pkg/address.txt", b"192." + b"168.1.20"),
+        ):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                check_member(name, data)
+
+    def test_unexpected_wheel_member_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "fake.whl"
+            with zipfile.ZipFile(path, "w") as archive:
+                archive.writestr("private/assessment.json", "{}")
+            with self.assertRaises(ValueError):
+                inspect_wheel(path)
+
+
+if __name__ == "__main__":
+    unittest.main()

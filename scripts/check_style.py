@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """Small dependency-free syntax and whitespace gate for this early project."""
+
 import ast
 from pathlib import Path
 import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-FILES = sorted((ROOT / "src").rglob("*.py")) + sorted((ROOT / "tests").rglob("*.py")) + sorted((ROOT / "scripts").rglob("*.py"))
+FILES = (
+    sorted((ROOT / "src").rglob("*.py"))
+    + sorted((ROOT / "tests").rglob("*.py"))
+    + sorted((ROOT / "scripts").rglob("*.py"))
+)
 
 
 def main():

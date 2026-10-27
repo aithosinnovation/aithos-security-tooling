@@ -1,0 +1,5 @@
+# CI/development tools only; none are runtime dependencies.
+build==1.6.1
+pip-audit==2.10.1
+ruff==0.17.3
+setuptools==84.1.0

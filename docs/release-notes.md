@@ -3,8 +3,9 @@
 ## Proposed v0.1.0 — development milestone, unpublished
 
 - Offline manifest-based evidence import and normalization.
-- Reviewed manual, Trivy vulnerability, minimized Gitleaks and historical Windows-control adapters.
+- Reviewed manual, Trivy vulnerability, minimized Gitleaks, selected Windows-control and raw effective-firewall adapters.
 - Stable finding IDs, duplicate evidence preservation, categorical priority and JSON/Markdown reports.
-- Synthetic example case, local tests, source style check and planned GitHub CI.
+- A limited signed read-only scope, shared connection ledger and one static Windows Firewall collection module; synthetic failure tests only in this phase.
+- Synthetic example case, unit tests, lint/format checks, source/wheel builds, artifact inspection, dependency audit, secret scan and private GitHub CI.
 
-Known limitations: no scanner execution, no live asset discovery, no signed authorization, no Windows ACL validation, no compliance conclusion and no client-facing service. The v0.1.0 tag, package and public release remain pending founder approval and a clean independent release review.
+Known limitations: no broad scanner execution or live asset discovery; the signed scope does not itself prove legal authorization; HMAC budget storage is not resistant to a malicious local operator with key and file access; no Windows ACL validation, compliance conclusion or client-facing service. The v0.1.0 tag, package and public release remain pending founder approval and a clean independent release review.

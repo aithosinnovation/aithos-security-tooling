@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Dependency-free structural checks; not a complete JSON Schema validator."""
+
 import json
 from pathlib import Path
 import re
@@ -19,7 +20,9 @@ def check_required(schema, document):
         if key not in document:
             continue
         value = document[key]
-        if "const" in rule and (type(value) is not type(rule["const"]) or value != rule["const"]):
+        if "const" in rule and (
+            type(value) is not type(rule["const"]) or value != rule["const"]
+        ):
             raise ValueError(f"invalid constant: {key}")
         if rule.get("type") == "array" and not isinstance(value, list):
             raise ValueError(f"expected array: {key}")
@@ -30,14 +33,22 @@ def check_required(schema, document):
 
 
 def main():
-    manifest_schema = json.loads((ROOT / "schemas" / "manifest-1.0.schema.json").read_text())
-    report_schema = json.loads((ROOT / "schemas" / "report-1.0.schema.json").read_text())
+    manifest_schema = json.loads(
+        (ROOT / "schemas" / "manifest-1.0.schema.json").read_text()
+    )
+    report_schema = json.loads(
+        (ROOT / "schemas" / "report-1.0.schema.json").read_text()
+    )
     case = ROOT / "examples" / "cases" / "synthetic-smallbiz"
     check_required(manifest_schema, json.loads((case / "manifest.json").read_text()))
     report = run(case)
     check_required(report_schema, report)
     for finding in report["findings"]:
         check_required(report_schema["properties"]["findings"]["items"], finding)
+    for control in report["control_results"]:
+        check_required(report_schema["properties"]["control_results"]["items"], control)
+    for error in report["collection_errors"]:
+        check_required(report_schema["properties"]["collection_errors"]["items"], error)
     print("synthetic manifest and normalized report pass structural schema checks")
 
 

@@ -7,6 +7,8 @@ Independent review: synthetic fixture only
 
 Synthetic offline demonstration only; no real asset, client, endpoint or authorization\.
 
+Scope ID: unbound; signed scope SHA256: unknown
+
 ## Assets
 
 - demo-web: Fictional web application
@@ -19,6 +21,10 @@ Synthetic offline demonstration only; no real asset, client, endpoint or authori
 Status: potential requiring validation; priority: unrated; asset: demo-win
 
 Observation: Synthetic false flag requiring validation if observed on a real asset
+
+Basis: historical; collected unknown; scope unbound; parser 1\.0\.0; confidence not assessed
+
+Criterion: Selected control passed flag is literal true
 
 Impact: Potential control gap requires current validation
 
@@ -40,6 +46,10 @@ Status: potential requiring validation; priority: unrated; asset: demo-web
 
 Observation: Installed 1\.0\.0; fixed 1\.0\.1
 
+Basis: scanner-candidate; collected unknown; scope unbound; parser 1\.0\.0; confidence not assessed
+
+Criterion: not supplied
+
 Impact: Scanner severity requires contextual validation
 
 Controls:
@@ -59,6 +69,10 @@ Evidence: trivy\.json
 Status: confirmed configuration weakness; priority: medium; asset: demo-web
 
 Observation: Synthetic configuration flag only; no request was sent
+
+Basis: reviewer-interpretation; collected unknown; scope unbound; parser 1\.0\.0; confidence not assessed
+
+Criterion: not supplied
 
 Impact: A real deployment could expose diagnostic data if the route were reachable
 
@@ -80,6 +94,10 @@ Status: historical control; priority: informational; asset: demo-win
 
 Observation: Synthetic true flag
 
+Basis: historical; collected unknown; scope unbound; parser 1\.0\.0; confidence not assessed
+
+Criterion: Selected control passed flag is literal true
+
 Impact: No current weakness established by this historical flag
 
 Controls: Selected historical source field only
@@ -100,6 +118,10 @@ Status: false positive; priority: informational; asset: demo-web
 
 Observation: Synthetic redacted scanner match represents a non-secret storage label
 
+Basis: reviewer-interpretation; collected unknown; scope unbound; parser 1\.0\.0; confidence not assessed
+
+Criterion: not supplied
+
 Impact: No credential exposure in this fictional example
 
 Controls: Manual type/context review in fixture
@@ -113,6 +135,12 @@ Residual risk: None established for this synthetic match
 Review: Synthetic manual classification only
 
 Evidence: gitleaks\.json, manual\.json
+
+## Collection results
+
+No structured control results imported.
+
+Collection errors: none
 
 ## Evidence provenance
 
