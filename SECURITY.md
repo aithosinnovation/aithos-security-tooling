@@ -1,9 +1,11 @@
 # Security policy
 
-This project is an early development candidate. Please do not submit real credentials, customer records, patient data, private network details or exploit payloads in public issues or pull requests.
+Aithos Security Tooling is an experimental assessment-reporting toolkit. Its output is not a security or compliance certification.
 
-While this repository is private, an authorized collaborator should use a private repository security advisory or ask the repository owner to arrange a private reporting channel. Do not include exploit details in a public issue. Aithos has not approved a public security contact; if the reporter lacks repository access, the owner must arrange a private channel before technical details are sent. The maintainer will acknowledge, assess impact, coordinate a fix and disclose only after affected users have a reasonable update path. No response-time guarantee or bug bounty is offered at this stage.
+## Report a vulnerability privately
 
-GitHub private vulnerability reporting applies to public repositories. After publication approval, the owner should enable it under **Settings → Security → Code security and analysis → Private vulnerability reporting**, test the reporter path, and update this policy with the approved contact and response process. That future setting is not a substitute for a private channel while this repository remains private.
+Once this repository is public and GitHub private vulnerability reporting is enabled, use **Security and quality → Advisories → Report a vulnerability**. Include the affected version or commit, impact, and safe reproduction with fictional data. Do not submit credentials, client records, protected health information, or live exploit results. Do not test Aithos or third-party infrastructure without separate written authorization.
 
-Supported branch and disclosure policy will be finalized before public release. Do not scan infrastructure or attempt live exploitation based on this source without separate written authorization.
+The private reporting form is the proposed public intake channel. Until it is enabled, authorized collaborators should use their existing private contact with the repository owner; there is **no founder-approved public fallback address**. If the form is unavailable after publication, do not post technical details in a public issue. Publication must wait for a founder-approved response owner, monitoring arrangements and a working private intake path.
+
+Maintainers will validate reports in isolation, assess affected versions, coordinate fixes and disclosure, and give reporters a private disposition where feasible. No response-time guarantee or bug bounty is offered. Critical active exploitation or accidental exposure of real assessment data requires private escalation to the founder and affected owners. Supported versions and retention policy require founder approval before public publication.

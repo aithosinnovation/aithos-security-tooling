@@ -3,19 +3,83 @@
   "authorized": true,
   "client_id": "fictional-exampleco",
   "assessment_id": "Fictional small-business fixture",
-  "as_of_utc": "2026-10-26T00:00:00Z",
+  "as_of_utc": "2026-10-27T12:30:00Z",
   "scope": "Synthetic offline demonstration only; no real asset, client, endpoint or authorization.",
-  "limitations": "All observations, tool results and review statements are invented test data. This example cannot establish any real security posture.",
+  "limitations": "All observations, tool results, scope labels and review statements are invented test data. The scope hash is a fictional, unverified placeholder. This example cannot establish any real security posture or legal authorization.",
   "review_status": "synthetic fixture only",
   "assets": [
-    {"id": "demo-web", "description": "Fictional web application"},
-    {"id": "demo-win", "description": "Fictional Windows workstation record"}
+    {
+      "id": "demo-web",
+      "description": "Fictional web application"
+    },
+    {
+      "id": "demo-win",
+      "description": "Fictional Windows workstation record"
+    },
+    {
+      "id": "demo-win-skip",
+      "description": "Separate fictional Windows workstation whose firewall collection was not attempted"
+    }
   ],
-  "permitted_methods": ["synthetic-import"],
+  "permitted_methods": [
+    "synthetic-import"
+  ],
   "evidence": [
-    {"path": "trivy.json", "kind": "trivy", "asset_id": "demo-web", "method": "synthetic-import", "tool": "synthetic Trivy-shaped fixture", "version": "fixture-1", "observed_utc": "unknown"},
-    {"path": "gitleaks.json", "kind": "gitleaks", "asset_id": "demo-web", "method": "synthetic-import", "tool": "synthetic Gitleaks-shaped fixture", "version": "fixture-1", "observed_utc": "unknown"},
-    {"path": "windows.json", "kind": "windows_baseline", "asset_id": "demo-win", "method": "synthetic-import", "tool": "synthetic control fixture", "version": "fixture-1", "observed_utc": "unknown"},
-    {"path": "manual.json", "kind": "manual", "asset_id": "demo-web", "method": "synthetic-import", "tool": "fictional reviewer fixture", "version": "fixture-1", "observed_utc": "unknown"}
-  ]
+    {
+      "path": "trivy.json",
+      "kind": "trivy",
+      "asset_id": "demo-web",
+      "method": "synthetic-import",
+      "tool": "synthetic Trivy-shaped fixture",
+      "version": "fixture-1",
+      "observed_utc": "unknown"
+    },
+    {
+      "path": "gitleaks.json",
+      "kind": "gitleaks",
+      "asset_id": "demo-web",
+      "method": "synthetic-import",
+      "tool": "synthetic Gitleaks-shaped fixture",
+      "version": "fixture-1",
+      "observed_utc": "unknown"
+    },
+    {
+      "path": "windows.json",
+      "kind": "windows_baseline",
+      "asset_id": "demo-win",
+      "method": "synthetic-import",
+      "tool": "synthetic control fixture",
+      "version": "fixture-1",
+      "observed_utc": "unknown"
+    },
+    {
+      "path": "manual.json",
+      "kind": "manual",
+      "asset_id": "demo-web",
+      "method": "synthetic-import",
+      "tool": "fictional reviewer fixture",
+      "version": "fixture-1",
+      "observed_utc": "unknown"
+    },
+    {
+      "path": "firewall-error.json",
+      "kind": "windows_firewall",
+      "asset_id": "demo-win",
+      "method": "synthetic-import",
+      "tool": "fictional Windows Firewall collector output",
+      "version": "fixture-1",
+      "observed_utc": "2026-10-27T12:00:00Z"
+    },
+    {
+      "path": "firewall-not-tested.json",
+      "kind": "windows_firewall",
+      "asset_id": "demo-win-skip",
+      "method": "synthetic-import",
+      "tool": "fictional Windows Firewall collector output",
+      "version": "fixture-1",
+      "observed_utc": "2026-10-27T12:00:00Z"
+    }
+  ],
+  "scope_id": "fictional-scope-not-verified",
+  "scope_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
 }

@@ -1,12 +1,7 @@
-# Release notes
+# Proposed v0.1.0 release description
 
-## Proposed v0.1.0 — development milestone, unpublished
+Aithos Security Tooling v0.1.0 is an experimental open source toolkit for importing selected, minimized security evidence and generating reproducible JSON and Markdown assessment reports. Its fictional example demonstrates a reviewed finding, a scanner candidate, a historical control, a collector error and an untested control without connecting to any system.
 
-- Offline manifest-based evidence import and normalization.
-- Reviewed manual, Trivy vulnerability, minimized Gitleaks, selected Windows-control and raw effective-firewall adapters.
-- Stable finding IDs, duplicate evidence preservation, categorical priority and JSON/Markdown reports.
-- A limited signed read-only scope, shared connection ledger and one static Windows Firewall collection module; synthetic failure tests only in this phase.
-- Synthetic example case, unit tests, lint/format checks, repeated source/wheel builds, artifact inspection, dependency audit, secret scan and private GitHub CI.
-- Hash-verified build/test and audit dependency locks, a pinned trusted-signer file and expected authorizer principal, and unsigned release manifest and provenance records.
+The package includes a limited signed-scope Windows Firewall collector prototype with synthetic authorization-refusal tests. It has not been validated on a live endpoint in this release tree. The toolkit does not scan broadly, certify security, assess HIPAA compliance or turn missing findings into assurance. The build record links source, dependencies, tests and artifacts by hash but is unsigned.
 
-Known limitations: no broad scanner execution or live asset discovery; the signed scope does not itself prove legal authorization; HMAC budget storage cannot detect rollback by a local operator with file control; offline firewall imports do not verify asset identity; no Windows ACL validation, compliance conclusion or client-facing service. The release records are unsigned and cannot authenticate the builder. The v0.1.0 tag, package and public release remain pending founder approval and a clean independent release review.
+Publication, the MIT grant and Aithos branding require founder approval of the exact final tree. See the README for the package-level demonstration and SECURITY.md for the proposed private vulnerability intake.

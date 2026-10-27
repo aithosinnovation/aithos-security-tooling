@@ -1,7 +1,5 @@
 # Contributing
 
-This repository is in private development. Open a focused issue or pull request with a fictional reproducer, expected behavior, tests and any privacy or safety implications. Never include real client evidence, secrets, internal topology or production targets.
+Open a focused issue or pull request with a **fictional** reproducer, expected behavior, tests, and any privacy or safety implications. Never include real assessment evidence, secrets, internal topology, production targets, or client data. Use the [development setup](docs/development.md) and keep the offline importer usable without a scanner or network service.
 
-Run the commands in [development setup](docs/development.md). Keep the framework offline by default, use the standard library when practical, and document every new parser's accepted fields and rejection behavior. Scanner integrations require explicit scope control, conservative execution profiles, provenance and independent security review. Changes to authorization, report rendering, file paths or evidence handling need regression tests.
-
-Contributions are proposed under the repository's provisional MIT license, subject to the final Aithos publication decision. Aithos must verify contributor rights before merging third-party code or assets. External tool licenses remain separate.
+Changes to authorization, report rendering, file paths or evidence handling need regression tests and independent security review. New scanner integrations are outside the v0.1.0 scope. The proposed license is MIT for material Aithos has rights to publish; a contribution does not by itself prove those rights. Maintainers must review source and license provenance before merging external code or assets.

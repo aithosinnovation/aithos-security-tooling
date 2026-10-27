@@ -287,9 +287,9 @@ def run(case):
                 or not re.fullmatch(r"[0-9a-f]{64}", scope_hash)
             ):
                 raise ValueError("firewall evidence needs scope identity and hash")
-            if e["method"] != "read-only-authenticated":
+            if e["method"] not in {"read-only-authenticated", "synthetic-import"}:
                 raise ValueError(
-                    "firewall evidence needs authenticated read-only method"
+                    "firewall evidence needs authenticated read-only or synthetic method"
                 )
             try:
                 normalized = normalize_firewall(data)
@@ -323,7 +323,11 @@ def run(case):
                     reviewer_disposition="pending",
                 )
                 control_results.append(row)
-                if control["state"] in {"PASS", "FAIL"}:
+                # Fictional collector records demonstrate parsing, never a real finding.
+                if e["method"] != "synthetic-import" and control["state"] in {
+                    "PASS",
+                    "FAIL",
+                }:
                     passed = control["state"] == "PASS"
                     candidates.append(
                         {

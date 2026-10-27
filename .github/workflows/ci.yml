@@ -67,6 +67,18 @@ jobs:
         run: |
           env -u PYTHONPATH python -m pip install --disable-pip-version-check --no-index --no-deps --force-reinstall dist/aithos_security_tooling-0.1.0-py3-none-any.whl
           env -u PYTHONPATH python -c 'import aithos_security_tooling.assess, aithos_security_tooling.scope; print("installed wheel import passed")'
+      - name: Test extracted source archive and packaged demonstration
+        shell: bash
+        run: |
+          set -euo pipefail
+          package_tmp="$(mktemp -d)"
+          python -m tarfile -e dist/aithos_security_tooling-0.1.0.tar.gz "$package_tmp"
+          cd "$package_tmp/aithos_security_tooling-0.1.0"
+          PYTHONPATH=src python scripts/run_tests.py
+          env -u PYTHONPATH python -m build --no-isolation --wheel --outdir "$package_tmp/rebuilt"
+          env -u PYTHONPATH python -m aithos_security_tooling.assess examples/cases/synthetic-smallbiz "$package_tmp/report"
+          cmp "$package_tmp/report/assessment.json" examples/reports/assessment.json
+          cmp "$package_tmp/report/assessment.md" examples/reports/assessment.md
       - name: Record unsigned release provenance
         if: matrix.python == '3.12'
         run: |

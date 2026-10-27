@@ -17,6 +17,10 @@ def main():
     result = run(CASE)
     if result["client_id"] != "fictional-exampleco" or len(result["findings"]) != 5:
         raise SystemExit("fictional fixture changed unexpectedly")
+    if {x["state"] for x in result["control_results"]} != {"ERROR", "NOT_TESTED"}:
+        raise SystemExit("fictional collection states changed unexpectedly")
+    if {x["code"] for x in result["collection_errors"]} != {"firewall_query_failed"}:
+        raise SystemExit("fictional collection error changed unexpectedly")
     expected_json = json.dumps(result, indent=2, sort_keys=True) + "\n"
     expected_markdown = markdown(result)
     if (output / "assessment.json").read_text() != expected_json:

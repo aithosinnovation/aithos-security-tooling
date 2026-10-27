@@ -1,1 +1,11 @@
 recursive-include tests/fixtures/firewall *.json
+recursive-include scripts *.py
+recursive-include schemas *.json
+recursive-include examples *.json *.md
+recursive-include profiles *.json
+recursive-include templates *.md
+recursive-include docs *.md
+include CHANGELOG.md CONTRIBUTING.md SECURITY.md THIRD_PARTY_NOTICES.md
+include public-files.txt requirements-ci.txt requirements-ci.lock
+include requirements-audit.txt requirements-audit.lock
+include .github/workflows/ci.yml .github/dependabot.yml

@@ -46,10 +46,16 @@ def check_member(name, data):
         for part in path.parts
     ):
         raise ValueError("private path in artifact")
+    # The scanner's own reviewed regex contains private-address patterns.
+    # Its exact source bytes are checked again against the public allowlist.
+    reviewed_self = (
+        path.parts[-2:] == ("scripts", "inspect_artifacts.py")
+        and data == (ROOT / "scripts/inspect_artifacts.py").read_bytes()
+    )
     if (
         path.suffix.lower() in DENIED_SUFFIXES
         or len(data) > 1048576
-        or PRIVATE_TEXT.search(data)
+        or (PRIVATE_TEXT.search(data) and not reviewed_self)
     ):
         raise ValueError("sensitive or oversized artifact member")
 
@@ -62,7 +68,34 @@ def reviewed_package_files():
     }
     return {
         name for name in allowed if name.startswith("src/aithos_security_tooling/")
-    }, {name for name in allowed if name.startswith("tests/")}
+    }, {
+        name
+        for name in allowed
+        if name.startswith(
+            (
+                ".github/",
+                "tests/",
+                "scripts/",
+                "schemas/",
+                "examples/",
+                "profiles/",
+                "templates/",
+                "docs/",
+            )
+        )
+        or name
+        in {
+            "CHANGELOG.md",
+            "CONTRIBUTING.md",
+            "SECURITY.md",
+            "THIRD_PARTY_NOTICES.md",
+            "public-files.txt",
+            "requirements-ci.txt",
+            "requirements-ci.lock",
+            "requirements-audit.txt",
+            "requirements-audit.lock",
+        }
+    }
 
 
 def inspect_wheel(path):
@@ -150,13 +183,26 @@ def inspect_sdist(path):
             "pyproject.toml",
             "setup.cfg",
             "MANIFEST.in",
+            "CHANGELOG.md",
+            "CONTRIBUTING.md",
+            "SECURITY.md",
+            "THIRD_PARTY_NOTICES.md",
+            "public-files.txt",
         )
     }
     if any(
         not (
             name in root_files
             or name.startswith(ROOT_NAME + "/src/")
+            or name.startswith(ROOT_NAME + "/.github/")
             or name.startswith(ROOT_NAME + "/tests/")
+            or name.startswith(ROOT_NAME + "/scripts/")
+            or name.startswith(ROOT_NAME + "/schemas/")
+            or name.startswith(ROOT_NAME + "/examples/")
+            or name.startswith(ROOT_NAME + "/profiles/")
+            or name.startswith(ROOT_NAME + "/templates/")
+            or name.startswith(ROOT_NAME + "/docs/")
+            or name.startswith(ROOT_NAME + "/requirements-")
         )
         for name in members
     ):
