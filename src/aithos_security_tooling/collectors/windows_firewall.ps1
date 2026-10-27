@@ -6,7 +6,7 @@ $result = [ordered]@{
   schema = 'aithos.windows-firewall/1.0'
   collector = 'windows-firewall-active'
   collector_version = '1.0.0'
-  observed_utc = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
+  observed_utc = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ', [Globalization.CultureInfo]::InvariantCulture)
   completed_utc = $null
   policy_store = 'ActiveStore'
   collection_status = 'error'
@@ -32,5 +32,5 @@ try {
   $result.profiles = @()
   $result.error_code = 'firewall_query_failed'
 }
-$result.completed_utc = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
+$result.completed_utc = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ', [Globalization.CultureInfo]::InvariantCulture)
 ConvertTo-Json -InputObject $result -Depth 4 -Compress

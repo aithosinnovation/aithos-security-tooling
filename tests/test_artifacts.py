@@ -13,6 +13,8 @@ class ArtifactTests(unittest.TestCase):
             ("pkg/.env", b"safe"),
             ("pkg/config.txt", b"-----BEGIN " + b"OPENSSH PRIVATE KEY-----"),
             ("pkg/address.txt", b"192." + b"168.1.20"),
+            ("pkg/private-a.txt", b"10." + b"20.30.40"),
+            ("pkg/private-b.txt", b"172." + b"20.30.40"),
         ):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 check_member(name, data)

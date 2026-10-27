@@ -348,7 +348,7 @@ def run(case):
                             "evaluation_criteria": control["criterion"],
                             "confidence": control["confidence"],
                             "parser_version": normalized["parser_version"],
-                            "evidence_basis": "direct-live",
+                            "evidence_basis": "operator-supplied-raw",
                         }
                     )
         else:
@@ -489,7 +489,7 @@ def markdown(report):
         "",
         "Scope ID: "
         + plain(report["scope_id"])
-        + "; signed scope SHA256: "
+        + "; declared scope SHA256 (unverified at import): "
         + plain(report["scope_sha256"]),
         "",
         "## Assets",

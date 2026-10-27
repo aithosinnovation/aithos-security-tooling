@@ -37,6 +37,8 @@ def limited_run(argv, timeout, max_output_bytes, directory):
     }
     if "SSH_AUTH_SOCK" in os.environ:
         env["SSH_AUTH_SOCK"] = os.environ["SSH_AUTH_SOCK"]
+    if (directory / "STOP").exists():
+        return CommandResult(-1, b"", b"", "emergency_stop")
     with (
         tempfile.TemporaryFile(dir=directory) as stdout,
         tempfile.TemporaryFile(dir=directory) as stderr,
@@ -71,7 +73,12 @@ def limited_run(argv, timeout, max_output_bytes, directory):
         stderr.seek(0)
         output = stdout.read(max_output_bytes + 1)
         errors = stderr.read(max_output_bytes + 1)
-    if len(output) > max_output_bytes or len(errors) > max_output_bytes:
+    if (
+        len(output) > max_output_bytes
+        or len(errors) > max_output_bytes
+        or process.returncode != 0
+        and (len(output) == max_output_bytes or len(errors) == max_output_bytes)
+    ):
         return CommandResult(process.returncode, b"", b"", "output_limit")
     return CommandResult(process.returncode, output, errors)
 
@@ -145,13 +152,13 @@ class ScopeExecutor:
         except ScopeDenied as ex:
             self.budget.record_violation(str(ex), now=now)
             raise
-        script = (
+        script_bytes = (
             resources.files("aithos_security_tooling.collectors")
             .joinpath("windows_firewall.ps1")
-            .read_text(encoding="utf-8")
+            .read_bytes()
         )
         if (
-            hashlib.sha256(script.encode("utf-8")).hexdigest()
+            hashlib.sha256(script_bytes).hexdigest()
             != self.scope.document["module_hashes"][module]
         ):
             self.budget.record_violation("collector revision mismatch", now=now)
@@ -160,9 +167,11 @@ class ScopeExecutor:
         if not ssh.is_file():
             self.budget.record_violation("approved SSH executable unavailable", now=now)
             raise ScopeDenied("approved SSH executable unavailable")
-        timeout = self.budget.reserve(now=now)
+        timeout = min(60, self.budget.reserve(now=now))
         try:
-            encoded = base64.b64encode(script.encode("utf-16le")).decode("ascii")
+            encoded = base64.b64encode(
+                script_bytes.decode("utf-8").encode("utf-16le")
+            ).decode("ascii")
             target = f"{asset['ssh_user']}@{asset['address']}"
             argv = [
                 str(ssh),
@@ -172,6 +181,8 @@ class ScopeExecutor:
                 "BatchMode=yes",
                 "-o",
                 "StrictHostKeyChecking=yes",
+                "-o",
+                "UpdateHostKeys=no",
                 "-o",
                 "CheckHostIP=yes",
                 "-o",
@@ -190,6 +201,10 @@ class ScopeExecutor:
                 "ClearAllForwardings=yes",
                 "-o",
                 "ConnectTimeout=5",
+                "-o",
+                "ServerAliveInterval=5",
+                "-o",
+                "ServerAliveCountMax=1",
                 "-T",
                 target,
                 "powershell",

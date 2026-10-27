@@ -16,7 +16,7 @@ def check_required(schema, document):
     for key in schema["required"]:
         if key not in document:
             raise ValueError(f"missing required field: {key}")
-    for key, rule in schema["properties"].items():
+    for key, rule in schema.get("properties", {}).items():
         if key not in document:
             continue
         value = document[key]

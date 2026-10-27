@@ -42,7 +42,7 @@ def parse_json(raw):
                 CollectionError("non-finite collector value")
             ),
         )
-    except (UnicodeError, json.JSONDecodeError) as ex:
+    except (UnicodeError, json.JSONDecodeError, RecursionError, ValueError) as ex:
         raise CollectionError("malformed collector JSON") from ex
 
 
@@ -88,10 +88,9 @@ def normalize(data):
         or not data["error_code"]
     ):
         raise CollectionError("failed or skipped collection has inconsistent output")
-    if status != "ok" and data["error_code"] not in {
-        "firewall_query_failed",
-        "skipped_by_scope",
-    }:
+    if (status == "error" and data["error_code"] != "firewall_query_failed") or (
+        status == "not_tested" and data["error_code"] != "skipped_by_scope"
+    ):
         raise CollectionError("unsupported collection error code")
     groups = {name: [] for name in PROFILES}
     errors = []

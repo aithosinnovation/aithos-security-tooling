@@ -7,7 +7,7 @@ Independent review: synthetic fixture only
 
 Synthetic offline demonstration only; no real asset, client, endpoint or authorization\.
 
-Scope ID: unbound; signed scope SHA256: unknown
+Scope ID: unbound; declared scope SHA256 (unverified at import): unknown
 
 ## Assets
 

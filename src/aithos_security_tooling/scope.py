@@ -1,9 +1,6 @@
-"""Signed scope and process-shared execution budgets for the optional SSH collector.
+"""Independently signed scope and process-shared budgets for the optional collector."""
 
-The approval key and budget directory belong to the assessment operator, not a case.
-The importer remains offline and does not need either one.
-"""
-
+import base64
 from datetime import datetime, timezone
 import fcntl
 import hashlib
@@ -14,6 +11,8 @@ import os
 from pathlib import Path
 import re
 import stat
+import subprocess
+import tempfile
 
 from .assess import read_json, valid_utc
 
@@ -28,7 +27,7 @@ FIELDS = {
     "approval_status",
     "approved_utc",
     "expires_utc",
-    "approval_hmac",
+    "approval_signature",
     "assets",
     "permitted_methods",
     "read_only",
@@ -44,6 +43,7 @@ FIELDS = {
     "credential_handling",
     "retention_days",
     "max_output_bytes",
+    "budget_directory",
     "emergency_stop",
 }
 
@@ -74,29 +74,64 @@ def require_int(value, name, minimum, maximum):
 
 
 class Scope:
-    def __init__(self, document, key, now=None):
-        if not isinstance(key, bytes) or len(key) < 32:
-            raise ScopeDenied("approval key must be at least 32 bytes")
+    def __init__(self, document, allowed_signers, now=None):
         if not isinstance(document, dict) or set(document) != FIELDS:
             raise ScopeDenied("scope fields do not match version 1.0")
         if document["schema"] != SCOPE_SCHEMA:
             raise ScopeDenied("unsupported scope schema")
-        signature = document["approval_hmac"]
+        for field in ("scope_id", "scope_version", "authorization_identity"):
+            if not isinstance(document[field], str) or not re.fullmatch(
+                r"[A-Za-z0-9_.@-]{1,100}", document[field]
+            ):
+                raise ScopeDenied(f"invalid {field}")
+        signature = document["approval_signature"]
         if not isinstance(signature, str) or not re.fullmatch(
-            r"[0-9a-f]{64}", signature
+            r"[A-Za-z0-9+/]+={0,2}", signature
         ):
             raise ScopeDenied("invalid approval signature")
-        body = {k: v for k, v in document.items() if k != "approval_hmac"}
-        expected = hmac.new(key, canonical(body), hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(signature, expected):
+        if len(signature) > 16384:
+            raise ScopeDenied("approval signature is oversized")
+        signer_file = Path(allowed_signers)
+        if (
+            signer_file.is_symlink()
+            or not signer_file.is_file()
+            or stat.S_IMODE(signer_file.stat().st_mode) & 0o022
+        ):
+            raise ScopeDenied("trusted signer file is unsafe")
+        try:
+            raw_signature = base64.b64decode(signature, validate=True)
+            if not raw_signature.startswith(b"-----BEGIN SSH SIGNATURE-----"):
+                raise ValueError("unsupported signature")
+            with tempfile.TemporaryDirectory() as temp:
+                sig_path = Path(temp) / "scope.sig"
+                sig_path.write_bytes(raw_signature)
+                result = subprocess.run(  # noqa: S603 - fixed ssh-keygen executable and bounded validated arguments
+                    [
+                        "/usr/bin/ssh-keygen",
+                        "-Y",
+                        "verify",
+                        "-f",
+                        str(signer_file),
+                        "-I",
+                        document["authorization_identity"],
+                        "-n",
+                        "aithos-security-scope",
+                        "-s",
+                        str(sig_path),
+                    ],
+                    input=canonical(
+                        {k: v for k, v in document.items() if k != "approval_signature"}
+                    ),
+                    capture_output=True,
+                    timeout=5,
+                    check=False,
+                )
+        except (ValueError, OSError, subprocess.TimeoutExpired) as ex:
+            raise ScopeDenied("approval signature verification failed") from ex
+        if result.returncode != 0:
             raise ScopeDenied("approval signature mismatch")
         if document["approval_status"] != "approved":
             raise ScopeDenied("scope is not approved")
-        for field in ("scope_id", "scope_version", "authorization_identity"):
-            if not isinstance(document[field], str) or not re.fullmatch(
-                r"[A-Za-z0-9_.@ -]{1,100}", document[field]
-            ):
-                raise ScopeDenied(f"invalid {field}")
         if document["scope_version"] != "1.0":
             raise ScopeDenied("unsupported scope version")
         approved = parse_time(document["approved_utc"])
@@ -113,6 +148,14 @@ class Scope:
             raise ScopeDenied("emergency stop must be enabled")
         if document["credential_handling"] != "existing-ssh-identity":
             raise ScopeDenied("inline or unsupported credential handling")
+        budget_directory = document["budget_directory"]
+        if (
+            not isinstance(budget_directory, str)
+            or len(budget_directory) > 512
+            or not Path(budget_directory).is_absolute()
+            or ".." in Path(budget_directory).parts
+        ):
+            raise ScopeDenied("invalid approved budget directory")
         for name, minimum, maximum in (
             ("max_connections", 1, 1000),
             ("max_requests", 1, 10000),
@@ -196,7 +239,6 @@ class Scope:
                 raise ScopeDenied("duplicate asset identifier")
             by_id[asset["id"]] = asset
         self._document = json.loads(canonical(document))
-        self._key = key
         self._assets = {name: dict(asset) for name, asset in by_id.items()}
         self.digest = hashlib.sha256(canonical(self._document)).hexdigest()
         self.expires = expires
@@ -207,7 +249,7 @@ class Scope:
         return json.loads(canonical(self._document))
 
     @classmethod
-    def load(cls, path, key, now=None):
+    def load(cls, path, allowed_signers, now=None):
         path = Path(path)
         if (
             path.is_symlink()
@@ -216,7 +258,7 @@ class Scope:
         ):
             raise ScopeDenied("scope file must be a private regular file")
         document, _ = read_json(path)
-        return cls(document, key, now=now)
+        return cls(document, allowed_signers, now=now)
 
     def authorize(self, asset_id, module, method, now=None):
         if (now or utc_now()) >= self.expires:
@@ -232,11 +274,23 @@ class Scope:
 
 
 class Budget:
-    """A fail-closed ledger. Deploy its parent directory without executor delete rights."""
+    """A process-shared ledger bound to one scope digest in a private directory."""
 
-    def __init__(self, scope, path, now=None):
+    def __init__(self, scope, directory, ledger_key, now=None):
+        if not isinstance(ledger_key, bytes) or len(ledger_key) < 32:
+            raise ScopeDenied("ledger key must be at least 32 bytes")
         self.scope = scope
-        self.path = Path(path)
+        self._key = ledger_key
+        directory = Path(directory)
+        if directory != Path(scope.document["budget_directory"]):
+            raise ScopeDenied("budget directory differs from signed scope")
+        if (
+            directory.is_symlink()
+            or not directory.is_dir()
+            or stat.S_IMODE(directory.stat().st_mode) & 0o077
+        ):
+            raise ScopeDenied("budget parent must be a private directory")
+        self.path = directory / (scope.digest + ".json")
         if (
             self.path.is_symlink()
             or not self.path.is_file()
@@ -247,12 +301,18 @@ class Budget:
         stream.close()
 
     @staticmethod
-    def initialize(scope, path, now=None):
-        path = Path(path)
+    def initialize(scope, directory, ledger_key, now=None):
+        if not isinstance(ledger_key, bytes) or len(ledger_key) < 32:
+            raise ScopeDenied("ledger key must be at least 32 bytes")
+        directory = Path(directory)
+        if directory != Path(scope.document["budget_directory"]):
+            raise ScopeDenied("budget directory differs from signed scope")
+        path = directory / (scope.digest + ".json")
         if (
             path.is_symlink()
-            or not path.parent.is_dir()
-            or stat.S_IMODE(path.parent.stat().st_mode) & 0o077
+            or directory.is_symlink()
+            or not directory.is_dir()
+            or stat.S_IMODE(directory.stat().st_mode) & 0o077
         ):
             raise ScopeDenied("budget parent must be a private directory")
         state = {
@@ -263,13 +323,18 @@ class Budget:
             "active": 0,
             "violations": [],
         }
-        state["hmac"] = Budget._signature(scope._key, state)
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        state["hmac"] = Budget._signature(ledger_key, state)
+        try:
+            fd = os.open(
+                path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600
+            )
+        except FileExistsError as ex:
+            raise ScopeDenied("scope budget already initialized") from ex
         with os.fdopen(fd, "w") as target:
             target.write(json.dumps(state, sort_keys=True) + "\n")
             target.flush()
             os.fsync(target.fileno())
-        return Budget(scope, path, now=now)
+        return Budget(scope, directory, ledger_key, now=now)
 
     @staticmethod
     def _signature(key, state):
@@ -294,9 +359,7 @@ class Budget:
             signature = state.get("hmac", "")
             if (
                 not isinstance(signature, str)
-                or not hmac.compare_digest(
-                    signature, self._signature(self.scope._key, state)
-                )
+                or not hmac.compare_digest(signature, self._signature(self._key, state))
                 or state.get("scope_sha256") != self.scope.digest
             ):
                 raise ScopeDenied("budget ledger integrity failure")
@@ -306,7 +369,7 @@ class Budget:
             raise
 
     def _save(self, stream, state):
-        state["hmac"] = self._signature(self.scope._key, state)
+        state["hmac"] = self._signature(self._key, state)
         stream.seek(0)
         stream.truncate()
         json.dump(state, stream, sort_keys=True)

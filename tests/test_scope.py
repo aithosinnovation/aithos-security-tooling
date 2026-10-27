@@ -1,16 +1,27 @@
+import base64
 from datetime import datetime, timezone, timedelta
 import hashlib
-import hmac
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import threading
 import unittest
 
-from aithos_security_tooling.executor import CommandResult, ScopeExecutor
+from aithos_security_tooling.executor import CommandResult, ScopeExecutor, limited_run
 from aithos_security_tooling.scope import Budget, Scope, ScopeDenied, canonical
 
-KEY = b"synthetic-test-approval-key-only-32bytes!!"
+LEDGER_KEY = b"synthetic-test-ledger-key-only-32bytes!!"
+SIGNER_DIR = tempfile.TemporaryDirectory()
+SIGNER_KEY = Path(SIGNER_DIR.name) / "test_signer"
+subprocess.run(  # noqa: S603 - fixed test-only key generation
+    ["/usr/bin/ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(SIGNER_KEY)],
+    check=True,
+    capture_output=True,
+)
+SIGNERS = Path(SIGNER_DIR.name) / "allowed_signers"
+SIGNERS.write_text("fixture-authorizer " + SIGNER_KEY.with_suffix(".pub").read_text())
 NOW = datetime(2026, 10, 27, 12, 0, tzinfo=timezone.utc)
 FIREWALL = Path(__file__).parent / "fixtures/firewall/pass.json"
 SCRIPT = (
@@ -24,7 +35,7 @@ def signed_scope(**changes):
         "schema": "aithos.scope/1.0",
         "scope_id": "fictional-scope",
         "scope_version": "1.0",
-        "authorization_identity": "Synthetic owner",
+        "authorization_identity": "fixture-authorizer",
         "approval_status": "approved",
         "approved_utc": "2026-10-27T11:00:00Z",
         "expires_utc": "2026-10-27T13:00:00Z",
@@ -50,18 +61,33 @@ def signed_scope(**changes):
         "credential_handling": "existing-ssh-identity",
         "retention_days": 30,
         "max_output_bytes": 65536,
+        "budget_directory": str(Path(SIGNER_DIR.name) / "fictional-budget"),
         "emergency_stop": True,
     }
     document.update(changes)
-    document["approval_hmac"] = hmac.new(
-        KEY, canonical(document), hashlib.sha256
-    ).hexdigest()
+    signature = subprocess.run(  # noqa: S603 - fixed test-only signer executable
+        [
+            "/usr/bin/ssh-keygen",
+            "-Y",
+            "sign",
+            "-f",
+            str(SIGNER_KEY),
+            "-n",
+            "aithos-security-scope",
+        ],
+        input=canonical(document),
+        capture_output=True,
+        check=True,
+    ).stdout
+    document["approval_signature"] = base64.b64encode(signature).decode()
     return document
 
 
 def setup_execution(temp, document=None, runner=None, now=NOW):
-    scope = Scope(document or signed_scope(), KEY, now=now)
-    budget = Budget.initialize(scope, Path(temp) / "ledger.json", now=now)
+    scope = Scope(
+        document or signed_scope(budget_directory=str(Path(temp))), SIGNERS, now=now
+    )
+    budget = Budget.initialize(scope, Path(temp), LEDGER_KEY, now=now)
     evidence = Path(temp) / "raw"
     evidence.mkdir(mode=0o700)
     calls = []
@@ -81,9 +107,44 @@ def setup_execution(temp, document=None, runner=None, now=NOW):
 
 
 class ScopeTests(unittest.TestCase):
+    def test_local_runner_timeout_output_cap_and_stop(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            success = limited_run(
+                [sys.executable, "-c", "print('fictional')"], 2, 1024, directory
+            )
+            self.assertEqual(success.returncode, 0)
+            self.assertEqual(success.stdout.strip(), b"fictional")
+            timeout = limited_run(
+                [sys.executable, "-c", "import time; time.sleep(2)"],
+                0.1,
+                1024,
+                directory,
+            )
+            self.assertEqual(timeout.error_code, "timeout")
+            oversized = limited_run(
+                [
+                    sys.executable,
+                    "-c",
+                    "import sys; sys.stdout.buffer.write(b'x'*4096); sys.stdout.flush()",
+                ],
+                2,
+                1024,
+                directory,
+            )
+            self.assertEqual(oversized.error_code, "output_limit")
+            (directory / "STOP").write_text("stop")
+            stopped = limited_run(
+                [sys.executable, "-c", "print('should-not-run')"],
+                2,
+                1024,
+                directory,
+            )
+            self.assertEqual(stopped.error_code, "emergency_stop")
+
     def test_validated_scope_is_snapshot_not_mutable_input(self):
         data = signed_scope()
-        scope = Scope(data, KEY, now=NOW)
+        scope = Scope(data, SIGNERS, now=NOW)
         data["max_connections"] = 500
         data["assets"][0]["address"] = "203.0.113.10"
         external_copy = scope.document
@@ -100,7 +161,14 @@ class ScopeTests(unittest.TestCase):
         data = signed_scope()
         data["max_connections"] = 99
         with self.assertRaisesRegex(ScopeDenied, "signature mismatch"):
-            Scope(data, KEY, now=NOW)
+            Scope(data, SIGNERS, now=NOW)
+        with tempfile.TemporaryDirectory() as temp:
+            wrong_signers = Path(temp) / "allowed_signers"
+            wrong_signers.write_text(
+                "other-authorizer " + SIGNER_KEY.with_suffix(".pub").read_text()
+            )
+            with self.assertRaisesRegex(ScopeDenied, "signature mismatch"):
+                Scope(signed_scope(), wrong_signers, now=NOW)
         for change in (
             {"approval_status": "pending"},
             {"expires_utc": "2026-10-27T11:59:59Z"},
@@ -109,7 +177,7 @@ class ScopeTests(unittest.TestCase):
             {"approved_modules": ["reboot"]},
         ):
             with self.subTest(change=change), self.assertRaises(ScopeDenied):
-                Scope(signed_scope(**change), KEY, now=NOW)
+                Scope(signed_scope(**change), SIGNERS, now=NOW)
 
     def test_unauthorized_host_and_method_never_launch(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -128,13 +196,16 @@ class ScopeTests(unittest.TestCase):
                         {"id": "demo", "address": "203.0.113.10", "ssh_user": "fixture"}
                     ]
                 ),
-                KEY,
+                SIGNERS,
                 now=NOW,
             )
 
     def test_collector_revision_mismatch_never_connects(self):
         with tempfile.TemporaryDirectory() as temp:
-            document = signed_scope(module_hashes={"windows-firewall-active": "a" * 64})
+            document = signed_scope(
+                module_hashes={"windows-firewall-active": "a" * 64},
+                budget_directory=str(Path(temp)),
+            )
             _, budget, executor, calls = setup_execution(temp, document=document)
             with self.assertRaisesRegex(ScopeDenied, "collector revision mismatch"):
                 executor.collect_firewall("demo")
@@ -152,7 +223,7 @@ class ScopeTests(unittest.TestCase):
             self.assertEqual(report["collection_errors"], ["collector_exit_nonzero"])
             second = ScopeExecutor(
                 scope,
-                Budget(scope, Path(temp) / "ledger.json", now=NOW),
+                Budget(scope, Path(temp), LEDGER_KEY, now=NOW),
                 executor.evidence_dir,
                 runner=lambda *_: CommandResult(0, FIREWALL.read_bytes()),
                 clock=lambda: NOW,
@@ -162,6 +233,16 @@ class ScopeTests(unittest.TestCase):
             self.assertEqual(len(calls), 1)
             self.assertEqual(budget.snapshot()["connections_used"], 1)
             self.assertEqual(len(budget.snapshot()["violations"]), 1)
+
+    def test_budget_path_is_signed_and_cannot_be_reinitialized(self):
+        with tempfile.TemporaryDirectory() as temp:
+            scope, budget, _, _ = setup_execution(temp)
+            with self.assertRaisesRegex(ScopeDenied, "already initialized"):
+                Budget.initialize(scope, Path(temp), LEDGER_KEY, now=NOW)
+            with tempfile.TemporaryDirectory() as other:
+                with self.assertRaisesRegex(ScopeDenied, "differs from signed scope"):
+                    Budget.initialize(scope, Path(other), LEDGER_KEY, now=NOW)
+            self.assertEqual(budget.snapshot()["connections_used"], 0)
 
     def test_raw_evidence_is_private_even_when_parser_rejects_it(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -200,7 +281,11 @@ class ScopeTests(unittest.TestCase):
             return CommandResult(0, FIREWALL.read_bytes())
 
         with tempfile.TemporaryDirectory() as temp:
-            document = signed_scope(max_connections=2, max_requests=2)
+            document = signed_scope(
+                max_connections=2,
+                max_requests=2,
+                budget_directory=str(Path(temp)),
+            )
             scope, budget, executor, _ = setup_execution(
                 temp, document=document, runner=blocking_runner
             )
@@ -209,7 +294,7 @@ class ScopeTests(unittest.TestCase):
             self.assertTrue(entered.wait(1))
             other = ScopeExecutor(
                 scope,
-                Budget(scope, Path(temp) / "ledger.json", now=NOW),
+                Budget(scope, Path(temp), LEDGER_KEY, now=NOW),
                 executor.evidence_dir,
                 runner=blocking_runner,
                 clock=lambda: NOW,
@@ -225,7 +310,10 @@ class ScopeTests(unittest.TestCase):
     def test_emergency_stop_duration_and_missing_ledger_fail_closed(self):
         with tempfile.TemporaryDirectory() as temp:
             scope, budget, executor, calls = setup_execution(
-                temp, document=signed_scope(max_session_seconds=1)
+                temp,
+                document=signed_scope(
+                    max_session_seconds=1, budget_directory=str(Path(temp))
+                ),
             )
             (Path(temp) / "STOP").write_text("stop")
             with self.assertRaisesRegex(ScopeDenied, "emergency stop"):
@@ -241,19 +329,20 @@ class ScopeTests(unittest.TestCase):
                     runner=lambda *_: None,
                     clock=lambda: late,
                 ).collect_firewall("demo")
-            (Path(temp) / "ledger.json").unlink()
+            budget.path.unlink()
             with self.assertRaises(ScopeDenied):
-                Budget(scope, Path(temp) / "ledger.json", now=NOW)
+                Budget(scope, Path(temp), LEDGER_KEY, now=NOW)
 
     def test_signed_scope_file_must_be_private(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "scope.json"
             path.write_text(json.dumps(signed_scope()))
             with self.assertRaisesRegex(ScopeDenied, "private regular file"):
-                Scope.load(path, KEY, now=NOW)
+                Scope.load(path, SIGNERS, now=NOW)
             path.chmod(0o600)
             self.assertEqual(
-                Scope.load(path, KEY, now=NOW).document["scope_id"], "fictional-scope"
+                Scope.load(path, SIGNERS, now=NOW).document["scope_id"],
+                "fictional-scope",
             )
 
 

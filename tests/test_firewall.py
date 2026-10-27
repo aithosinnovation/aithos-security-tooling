@@ -5,6 +5,7 @@ import unittest
 
 from aithos_security_tooling.assess import markdown, run
 from aithos_security_tooling.firewall import CollectionError, normalize, parse_json
+from scripts.validate_schemas import check_required
 
 FIXTURES = Path(__file__).parent / "fixtures" / "firewall"
 
@@ -46,6 +47,10 @@ class FirewallTests(unittest.TestCase):
             parse_json((FIXTURES / "malformed.json").read_bytes())
         with self.assertRaises(CollectionError):
             parse_json(b'{"schema":1,"schema":2}')
+        with self.assertRaises(CollectionError):
+            parse_json(b"[" * 10000 + b"0" + b"]" * 10000)
+        with self.assertRaises(CollectionError):
+            parse_json(b'{"n":' + b"9" * 5000 + b"}")
         for change in (
             {"policy_store": "PersistentStore"},
             {"collection_status": "ok", "error_code": "firewall_query_failed"},
@@ -101,6 +106,33 @@ class FirewallTests(unittest.TestCase):
             rendered = markdown(report)
             self.assertIn("firewall\\_private: ERROR", rendered)
             self.assertIn("Collection errors:", rendered)
+            report_schema = json.loads(
+                (
+                    Path(__file__).parents[1] / "schemas/report-1.0.schema.json"
+                ).read_text()
+            )
+            for control in report["control_results"]:
+                check_required(
+                    report_schema["properties"]["control_results"]["items"], control
+                )
+            for error in report["collection_errors"]:
+                check_required(
+                    report_schema["properties"]["collection_errors"]["items"], error
+                )
+            (base / "raw.json").write_text(json.dumps(fixture("query-error.json")))
+            query_report = run(base)
+            self.assertEqual(query_report["findings"], [])
+            self.assertEqual(
+                {x["state"] for x in query_report["control_results"]}, {"ERROR"}
+            )
+            self.assertIn("firewall\\_public: ERROR", markdown(query_report))
+            (base / "raw.json").write_text(json.dumps(fixture("not-tested.json")))
+            skipped_report = run(base)
+            self.assertEqual(skipped_report["findings"], [])
+            self.assertEqual(
+                {x["state"] for x in skipped_report["control_results"]},
+                {"NOT_TESTED"},
+            )
 
     def test_conflicting_records_require_review_without_security_finding(self):
         with tempfile.TemporaryDirectory() as temp:
