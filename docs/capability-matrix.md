@@ -1,6 +1,6 @@
 # v0.1.0 capability and evidence matrix
 
-This matrix describes the code and synthetic checks in this release candidate. It is not evidence that any real asset is secure.
+This matrix describes the code and synthetic checks in v0.1.0. It is not evidence that any real asset is secure.
 
 | Capability | Demonstrated evidence | Limit | Claim to avoid |
 |---|---|---|---|

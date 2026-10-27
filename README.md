@@ -6,7 +6,7 @@ It is **not** a comprehensive vulnerability scanner, penetration testing agent, 
 
 ## Reproduce the fictional demonstration
 
-Use Python 3.10–3.12 on Linux. Obtain both `aithos_security_tooling-0.1.0-py3-none-any.whl` and `aithos_security_tooling-0.1.0.tar.gz` from the same verified candidate, and compare their SHA256 values with its release manifest. The source archive carries the example; the wheel carries the runtime. Run these commands in an empty directory containing only those two archives:
+Use Python 3.10–3.12 on Linux. Obtain both `aithos_security_tooling-0.1.0-py3-none-any.whl` and `aithos_security_tooling-0.1.0.tar.gz` from the same verified release build, and compare their SHA256 values with its release manifest. The source archive carries the example; the wheel carries the runtime. Run these commands in an empty directory containing only those two archives:
 
 ```sh
 python3 -m venv demo-env
