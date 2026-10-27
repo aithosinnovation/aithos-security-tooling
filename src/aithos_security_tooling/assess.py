@@ -366,7 +366,9 @@ def run(case):
                     basis = "reviewer-interpretation"
                 else:
                     basis = "scanner-candidate"
-                item.setdefault("evidence_basis", basis)
+                # Provenance comes from the adapter and declared collection method,
+                # never from a finding field supplied inside the evidence itself.
+                item["evidence_basis"] = basis
                 if e["kind"] == "windows_baseline":
                     item.setdefault(
                         "evaluation_criteria",
@@ -480,6 +482,10 @@ def plain(value):
     return "\\" + value if value.startswith("-") else value
 
 
+def plain_or_missing(value):
+    return plain(value) if value else "not supplied"
+
+
 def markdown(report):
     lines = [
         f"# {plain(report['assessment_id'])}",
@@ -518,15 +524,15 @@ def markdown(report):
                 "",
                 f"Impact: {plain(f['impact'])}",
                 "",
-                f"Controls: {plain(f['controls'])}",
+                f"Controls: {plain_or_missing(f['controls'])}",
                 "",
-                f"Action: {plain(f['recommendation'])} (owner: {plain(f['owner'])})",
+                f"Action: {plain_or_missing(f['recommendation'])} (owner: {plain_or_missing(f['owner'])})",
                 "",
-                f"Verification: {plain(f['verification'])}",
+                f"Verification: {plain_or_missing(f['verification'])}",
                 "",
-                f"Residual risk: {plain(f['residual_risk'])}",
+                f"Residual risk: {plain_or_missing(f['residual_risk'])}",
                 "",
-                f"Review: {plain(f['reviewer_disposition'])}",
+                f"Review: {plain_or_missing(f['reviewer_disposition'])}",
                 "",
                 "Evidence: " + ", ".join(plain(x["source"]) for x in f["evidence"]),
                 "",

@@ -53,15 +53,15 @@ Criterion: not supplied
 
 Impact: Scanner severity requires contextual validation
 
-Controls:
+Controls: not supplied
 
-Action:  (owner: )
+Action: not supplied (owner: not supplied)
 
-Verification:
+Verification: not supplied
 
-Residual risk:
+Residual risk: not supplied
 
-Review:
+Review: not supplied
 
 Evidence: trivy\.json
 
