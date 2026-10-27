@@ -1,14 +1,14 @@
 # v0.1.0 release candidate build and verification
 
-This is a **private, unpublished candidate**. Do not create or push `v0.1.0`, publish a GitHub release, upload to a package index, or change visibility without a separate founder decision. The code is an early, limited assessment framework; passing checks do not certify a system or establish compliance.
+This is an experimental candidate. Aithos must approve the exact commit, artifacts and publication operation separately. The code is an early, limited assessment framework; passing checks do not certify a system or establish compliance.
 
 ## Build profile v1
 
-The authorized source is one reviewed Git commit with a clean working tree. CI uses Python 3.10, 3.11 and 3.12 on Ubuntu 24.04. The release artifacts are built on each version with `build --no-isolation`; the pinned, hash-verified `setuptools==84.1.0` installed from `requirements-ci.lock` is the build backend. `SOURCE_DATE_EPOCH=1793088000` is fixed for both builds and source-archive normalization. Source and wheel bytes must match across two builds on the same runner. The wheel is installed and imported without `PYTHONPATH=src`.
+The authorized source is one reviewed Git commit with a clean working tree. CI uses Python 3.10, 3.11 and 3.12 on Ubuntu 24.04. The release artifacts are built on each version with `build --no-isolation`; the pinned, hash-verified `setuptools==84.1.0` installed from `requirements-ci.lock` is the build backend. `SOURCE_DATE_EPOCH=1793088000` is fixed for both builds and source-archive normalization. Source and wheel bytes must match across two builds on the same runner. The wheel is installed and imported without `PYTHONPATH=src`. CI also extracts the source archive, runs its included tests against its own `src`, rebuilds a wheel from it, and reproduces the fictional report using the installed wheel and archived fixture.
 
 The Python 3.12 job writes `_generated/test-results.json`, `_generated/release-manifest.json` and `_generated/provenance.intoto.json`. The manifest binds the checked-out commit and tree, input-file hashes, installed tool versions, test summary, artifact names, sizes and SHA256 digests. The in-toto Statement uses the SLSA provenance v1 predicate shape. **It is unsigned and does not claim a SLSA level.** The build script cannot know the final GitHub job conclusion while it is running; an operator must verify the completed run separately.
 
-The inspected artifacts and records are retained for seven days in a **private GitHub Actions artifact**. Artifact upload does not publish a release. GitHub-hosted artifact attestations require an eligible plan for private repositories; this project does not claim one. If that capability becomes available, add a separately reviewed signed attestation and verify it before publication.
+The inspected artifacts and records are retained for seven days as a GitHub Actions artifact. Artifact upload does not publish a release. This project does not claim a signed GitHub artifact attestation. If that capability becomes available, add a separately reviewed signed attestation and verify it before publication.
 
 Validate workflow edits locally with checksum-verified actionlint 1.7.12 before pushing; an invalid workflow may fail before its own validation job starts. CI repeats actionlint once the workflow parses.
 

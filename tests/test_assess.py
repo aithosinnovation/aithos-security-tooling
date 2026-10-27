@@ -67,6 +67,7 @@ class AssessmentTests(unittest.TestCase):
                         "title": "Example",
                         "status": "potential requiring validation",
                         "priority": "low",
+                        "evidence_basis": "direct-live",
                     }
                 ]
             }
@@ -75,6 +76,9 @@ class AssessmentTests(unittest.TestCase):
             result = run(base)
             self.assertEqual(len(result["findings"]), 1)
             self.assertEqual(len(result["findings"][0]["evidence"]), 2)
+            self.assertEqual(
+                result["findings"][0]["evidence_basis"], "reviewer-interpretation"
+            )
             self.assertEqual(result["evidence"][0]["method"], "static")
             self.assertIn(result["findings"][0]["id"], markdown(result))
             manifest["evidence"][0]["asset_id"] = "unauthorized"
@@ -121,7 +125,23 @@ class AssessmentTests(unittest.TestCase):
         self.assertTrue(all(len(f["evidence"]) == 2 for f in false_positives))
         rendered = markdown(result)
         self.assertTrue(all(f["id"] in rendered for f in result["findings"]))
+        self.assertIn("Action: not supplied (owner: not supplied)", rendered)
         self.assertNotIn('"Secret":', rendered)
+        self.assertEqual(
+            {x["state"] for x in result["control_results"]},
+            {"ERROR", "NOT_TESTED"},
+        )
+        self.assertEqual(
+            {x["code"] for x in result["collection_errors"]},
+            {"firewall_query_failed"},
+        )
+        self.assertFalse(
+            any(
+                f["root_cause"]
+                in {"firewall_domain", "firewall_private", "firewall_public"}
+                for f in result["findings"]
+            )
+        )
 
     def test_example_historical_scope(self):
         base = Path(__file__).resolve().parents[1]

@@ -133,6 +133,21 @@ class FirewallTests(unittest.TestCase):
                 {x["state"] for x in skipped_report["control_results"]},
                 {"NOT_TESTED"},
             )
+            self.assertEqual(skipped_report["collection_errors"], [])
+            manifest["permitted_methods"] = ["synthetic-import"]
+            manifest["evidence"][0]["method"] = "synthetic-import"
+            (base / "manifest.json").write_text(json.dumps(manifest))
+            synthetic_report = run(base)
+            self.assertEqual(
+                {x["state"] for x in synthetic_report["control_results"]},
+                {"NOT_TESTED"},
+            )
+            (base / "raw.json").write_text(json.dumps(fixture("fail.json")))
+            synthetic_fail = run(base)
+            self.assertEqual(synthetic_fail["findings"], [])
+            self.assertIn(
+                "FAIL", {x["state"] for x in synthetic_fail["control_results"]}
+            )
 
     def test_conflicting_records_require_review_without_security_finding(self):
         with tempfile.TemporaryDirectory() as temp:

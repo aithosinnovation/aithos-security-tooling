@@ -1,5 +1,5 @@
 {
-  "as_of_utc": "2026-10-26T00:00:00Z",
+  "as_of_utc": "2026-10-27T12:30:00Z",
   "assessment_id": "Fictional small-business fixture",
   "assets": [
     {
@@ -9,11 +9,142 @@
     {
       "description": "Fictional Windows workstation record",
       "id": "demo-win"
+    },
+    {
+      "description": "Separate fictional Windows workstation whose firewall collection was not attempted",
+      "id": "demo-win-skip"
     }
   ],
   "client_id": "fictional-exampleco",
-  "collection_errors": [],
-  "control_results": [],
+  "collection_errors": [
+    {
+      "asset_id": "demo-win",
+      "code": "firewall_query_failed",
+      "source": "firewall-error.json"
+    }
+  ],
+  "control_results": [
+    {
+      "asset_id": "demo-win",
+      "collector": "windows-firewall-active",
+      "collector_version": "1.0.0",
+      "completed_utc": "2026-10-27T12:00:01Z",
+      "confidence": "unresolved",
+      "control_id": "firewall_domain",
+      "criterion": "ActiveStore Enabled=1 and DefaultInboundAction=4 (Block)",
+      "observation": "Collection did not establish this profile state",
+      "observed_utc": "2026-10-27T12:00:00Z",
+      "parser_version": "1.0.0",
+      "review_required": true,
+      "reviewer_disposition": "pending",
+      "scope_id": "fictional-scope-not-verified",
+      "scope_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "source": "firewall-error.json",
+      "source_sha256": "ea67b082780c2751782ad18a3b81c679688c8d1178c2015517e43f7fb6dd11a1",
+      "state": "ERROR",
+      "title": "Domain firewall effective inbound policy"
+    },
+    {
+      "asset_id": "demo-win",
+      "collector": "windows-firewall-active",
+      "collector_version": "1.0.0",
+      "completed_utc": "2026-10-27T12:00:01Z",
+      "confidence": "unresolved",
+      "control_id": "firewall_private",
+      "criterion": "ActiveStore Enabled=1 and DefaultInboundAction=4 (Block)",
+      "observation": "Collection did not establish this profile state",
+      "observed_utc": "2026-10-27T12:00:00Z",
+      "parser_version": "1.0.0",
+      "review_required": true,
+      "reviewer_disposition": "pending",
+      "scope_id": "fictional-scope-not-verified",
+      "scope_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "source": "firewall-error.json",
+      "source_sha256": "ea67b082780c2751782ad18a3b81c679688c8d1178c2015517e43f7fb6dd11a1",
+      "state": "ERROR",
+      "title": "Private firewall effective inbound policy"
+    },
+    {
+      "asset_id": "demo-win",
+      "collector": "windows-firewall-active",
+      "collector_version": "1.0.0",
+      "completed_utc": "2026-10-27T12:00:01Z",
+      "confidence": "unresolved",
+      "control_id": "firewall_public",
+      "criterion": "ActiveStore Enabled=1 and DefaultInboundAction=4 (Block)",
+      "observation": "Collection did not establish this profile state",
+      "observed_utc": "2026-10-27T12:00:00Z",
+      "parser_version": "1.0.0",
+      "review_required": true,
+      "reviewer_disposition": "pending",
+      "scope_id": "fictional-scope-not-verified",
+      "scope_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "source": "firewall-error.json",
+      "source_sha256": "ea67b082780c2751782ad18a3b81c679688c8d1178c2015517e43f7fb6dd11a1",
+      "state": "ERROR",
+      "title": "Public firewall effective inbound policy"
+    },
+    {
+      "asset_id": "demo-win-skip",
+      "collector": "windows-firewall-active",
+      "collector_version": "1.0.0",
+      "completed_utc": "2026-10-27T12:00:01Z",
+      "confidence": "unresolved",
+      "control_id": "firewall_domain",
+      "criterion": "ActiveStore Enabled=1 and DefaultInboundAction=4 (Block)",
+      "observation": "Collection explicitly skipped",
+      "observed_utc": "2026-10-27T12:00:00Z",
+      "parser_version": "1.0.0",
+      "review_required": false,
+      "reviewer_disposition": "pending",
+      "scope_id": "fictional-scope-not-verified",
+      "scope_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "source": "firewall-not-tested.json",
+      "source_sha256": "5ac2934dad920d67e5ac9223d9ed4a64e98f546c26c948925978082fbf0b1f29",
+      "state": "NOT_TESTED",
+      "title": "Domain firewall effective inbound policy"
+    },
+    {
+      "asset_id": "demo-win-skip",
+      "collector": "windows-firewall-active",
+      "collector_version": "1.0.0",
+      "completed_utc": "2026-10-27T12:00:01Z",
+      "confidence": "unresolved",
+      "control_id": "firewall_private",
+      "criterion": "ActiveStore Enabled=1 and DefaultInboundAction=4 (Block)",
+      "observation": "Collection explicitly skipped",
+      "observed_utc": "2026-10-27T12:00:00Z",
+      "parser_version": "1.0.0",
+      "review_required": false,
+      "reviewer_disposition": "pending",
+      "scope_id": "fictional-scope-not-verified",
+      "scope_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "source": "firewall-not-tested.json",
+      "source_sha256": "5ac2934dad920d67e5ac9223d9ed4a64e98f546c26c948925978082fbf0b1f29",
+      "state": "NOT_TESTED",
+      "title": "Private firewall effective inbound policy"
+    },
+    {
+      "asset_id": "demo-win-skip",
+      "collector": "windows-firewall-active",
+      "collector_version": "1.0.0",
+      "completed_utc": "2026-10-27T12:00:01Z",
+      "confidence": "unresolved",
+      "control_id": "firewall_public",
+      "criterion": "ActiveStore Enabled=1 and DefaultInboundAction=4 (Block)",
+      "observation": "Collection explicitly skipped",
+      "observed_utc": "2026-10-27T12:00:00Z",
+      "parser_version": "1.0.0",
+      "review_required": false,
+      "reviewer_disposition": "pending",
+      "scope_id": "fictional-scope-not-verified",
+      "scope_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "source": "firewall-not-tested.json",
+      "source_sha256": "5ac2934dad920d67e5ac9223d9ed4a64e98f546c26c948925978082fbf0b1f29",
+      "state": "NOT_TESTED",
+      "title": "Public firewall effective inbound policy"
+    }
+  ],
   "evidence": [
     {
       "asset_id": "demo-web",
@@ -56,6 +187,30 @@
       "sha256": "b35cb046b5e481200eea0af6ad9760e382f1459f03bcd2c4661194f0c66a494d",
       "tool": "fictional reviewer fixture",
       "version": "fixture-1"
+    },
+    {
+      "asset_id": "demo-win",
+      "completed_utc": "2026-10-27T12:00:01Z",
+      "kind": "windows_firewall",
+      "method": "synthetic-import",
+      "observed_utc": "2026-10-27T12:00:00Z",
+      "parser_version": "1.0.0",
+      "path": "firewall-error.json",
+      "sha256": "ea67b082780c2751782ad18a3b81c679688c8d1178c2015517e43f7fb6dd11a1",
+      "tool": "fictional Windows Firewall collector output",
+      "version": "fixture-1"
+    },
+    {
+      "asset_id": "demo-win-skip",
+      "completed_utc": "2026-10-27T12:00:01Z",
+      "kind": "windows_firewall",
+      "method": "synthetic-import",
+      "observed_utc": "2026-10-27T12:00:00Z",
+      "parser_version": "1.0.0",
+      "path": "firewall-not-tested.json",
+      "sha256": "5ac2934dad920d67e5ac9223d9ed4a64e98f546c26c948925978082fbf0b1f29",
+      "tool": "fictional Windows Firewall collector output",
+      "version": "fixture-1"
     }
   ],
   "findings": [
@@ -90,7 +245,7 @@
       "residual_risk": "Current endpoint state unknown",
       "reviewer_disposition": "Historical selected-control import; live-state review pending",
       "root_cause": "demo_smb1_disabled",
-      "scope_id": "unbound",
+      "scope_id": "fictional-scope-not-verified",
       "status": "potential requiring validation",
       "title": "Fictional SMB1 disabled flag",
       "verification": "Confirm on live asset before remediation"
@@ -126,7 +281,7 @@
       "residual_risk": "",
       "reviewer_disposition": "",
       "root_cause": "synthetic-lockfile.json:example-lib:CVE-2099-0001",
-      "scope_id": "unbound",
+      "scope_id": "fictional-scope-not-verified",
       "status": "potential requiring validation",
       "title": "Dependency advisory CVE-2099-0001",
       "verification": ""
@@ -162,7 +317,7 @@
       "residual_risk": "Unknown outside this fixture",
       "reviewer_disposition": "Synthetic demonstration, not an independent review",
       "root_cause": "fictional-debug-route-enabled",
-      "scope_id": "unbound",
+      "scope_id": "fictional-scope-not-verified",
       "status": "confirmed configuration weakness",
       "title": "Fictional debug route enabled",
       "verification": "Inspect the intended deployment and verify the route is unavailable to unauthorized users"
@@ -198,7 +353,7 @@
       "residual_risk": "Current endpoint state unknown",
       "reviewer_disposition": "Historical selected-control import; live-state review pending",
       "root_cause": "demo_firewall_enabled",
-      "scope_id": "unbound",
+      "scope_id": "fictional-scope-not-verified",
       "status": "historical control",
       "title": "Fictional firewall enabled flag",
       "verification": "Recheck live state before relying on this historical control"
@@ -242,17 +397,17 @@
       "residual_risk": "None established for this synthetic match",
       "reviewer_disposition": "Synthetic manual classification only",
       "root_cause": "src/demo.py:generic-api-key:7",
-      "scope_id": "unbound",
+      "scope_id": "fictional-scope-not-verified",
       "status": "false positive",
       "title": "Fictional browser storage key is not a credential",
       "verification": "Review source context in a real engagement without printing secret values"
     }
   ],
-  "limitations": "All observations, tool results and review statements are invented test data. This example cannot establish any real security posture.",
-  "manifest_sha256": "b19247e69bb9022e4af7de880e3b6589bfb736726012d1189cdbf6145cc98fa0",
+  "limitations": "All observations, tool results, scope labels and review statements are invented test data. The scope hash is a fictional, unverified placeholder. This example cannot establish any real security posture or legal authorization.",
+  "manifest_sha256": "dc04b7e5fcecd8e655a3ca4d069b88af5f5106ebc515c854fd1834f050cf022e",
   "review_status": "synthetic fixture only",
   "schema": "aithos.findings/1.0",
   "scope": "Synthetic offline demonstration only; no real asset, client, endpoint or authorization.",
-  "scope_id": "unbound",
-  "scope_sha256": "unknown"
+  "scope_id": "fictional-scope-not-verified",
+  "scope_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
 }

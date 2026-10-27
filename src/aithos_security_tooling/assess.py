@@ -287,9 +287,9 @@ def run(case):
                 or not re.fullmatch(r"[0-9a-f]{64}", scope_hash)
             ):
                 raise ValueError("firewall evidence needs scope identity and hash")
-            if e["method"] != "read-only-authenticated":
+            if e["method"] not in {"read-only-authenticated", "synthetic-import"}:
                 raise ValueError(
-                    "firewall evidence needs authenticated read-only method"
+                    "firewall evidence needs authenticated read-only or synthetic method"
                 )
             try:
                 normalized = normalize_firewall(data)
@@ -323,7 +323,11 @@ def run(case):
                     reviewer_disposition="pending",
                 )
                 control_results.append(row)
-                if control["state"] in {"PASS", "FAIL"}:
+                # Fictional collector records demonstrate parsing, never a real finding.
+                if e["method"] != "synthetic-import" and control["state"] in {
+                    "PASS",
+                    "FAIL",
+                }:
                     passed = control["state"] == "PASS"
                     candidates.append(
                         {
@@ -362,7 +366,9 @@ def run(case):
                     basis = "reviewer-interpretation"
                 else:
                     basis = "scanner-candidate"
-                item.setdefault("evidence_basis", basis)
+                # Provenance comes from the adapter and declared collection method,
+                # never from a finding field supplied inside the evidence itself.
+                item["evidence_basis"] = basis
                 if e["kind"] == "windows_baseline":
                     item.setdefault(
                         "evaluation_criteria",
@@ -476,6 +482,10 @@ def plain(value):
     return "\\" + value if value.startswith("-") else value
 
 
+def plain_or_missing(value):
+    return plain(value) if value else "not supplied"
+
+
 def markdown(report):
     lines = [
         f"# {plain(report['assessment_id'])}",
@@ -514,15 +524,15 @@ def markdown(report):
                 "",
                 f"Impact: {plain(f['impact'])}",
                 "",
-                f"Controls: {plain(f['controls'])}",
+                f"Controls: {plain_or_missing(f['controls'])}",
                 "",
-                f"Action: {plain(f['recommendation'])} (owner: {plain(f['owner'])})",
+                f"Action: {plain_or_missing(f['recommendation'])} (owner: {plain_or_missing(f['owner'])})",
                 "",
-                f"Verification: {plain(f['verification'])}",
+                f"Verification: {plain_or_missing(f['verification'])}",
                 "",
-                f"Residual risk: {plain(f['residual_risk'])}",
+                f"Residual risk: {plain_or_missing(f['residual_risk'])}",
                 "",
-                f"Review: {plain(f['reviewer_disposition'])}",
+                f"Review: {plain_or_missing(f['reviewer_disposition'])}",
                 "",
                 "Evidence: " + ", ".join(plain(x["source"]) for x in f["evidence"]),
                 "",

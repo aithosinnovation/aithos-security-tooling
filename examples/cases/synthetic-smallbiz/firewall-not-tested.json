@@ -1,0 +1,1 @@
+{"schema":"aithos.windows-firewall/1.0","collector":"windows-firewall-active","collector_version":"1.0.0","observed_utc":"2026-10-27T12:00:00Z","completed_utc":"2026-10-27T12:00:01Z","policy_store":"ActiveStore","collection_status":"not_tested","profiles":[],"error_code":"skipped_by_scope"}

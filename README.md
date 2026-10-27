@@ -1,45 +1,47 @@
 # Aithos Security Tooling
 
-An early-stage framework for importing **authorized, minimized** assessment evidence and producing traceable JSON and Markdown reports. The optional scope-gated Windows Firewall collector is a limited prototype; no broad network scanner or endpoint discovery is included.
+Experimental open source toolkit for turning **authorized, minimized security evidence** into traceable JSON and Markdown assessment reports. It is useful to developers and assessors who already have evidence and need to distinguish a reviewed finding from a scanner candidate, a collection error, an untested control, or a historical observation.
 
-**Status:** v0.1.0 development candidate. Aithos Innovation has not approved public release. This software does not certify that an asset is secure or compliant with any regulation. A report with no findings is not a security assurance.
+It is **not** a comprehensive vulnerability scanner, penetration testing agent, endpoint assurance system, or compliance certification tool. It does not establish legal authority to assess an asset. No findings does not mean a system is secure.
 
-## Quick start
+## Reproduce the fictional demonstration
 
-Python 3.10 or newer is required. Runtime code uses only the Python standard library. From a checkout:
+Use Python 3.10–3.12 on Linux. Obtain both `aithos_security_tooling-0.1.0-py3-none-any.whl` and `aithos_security_tooling-0.1.0.tar.gz` from the same verified candidate, and compare their SHA256 values with its release manifest. The source archive carries the example; the wheel carries the runtime. Run these commands in an empty directory containing only those two archives:
 
 ```sh
-python3 -m venv .venv
-PYTHONPATH=src .venv/bin/python scripts/run_tests.py
-PYTHONPATH=src .venv/bin/python -m aithos_security_tooling.assess examples/cases/synthetic-smallbiz _generated
+python3 -m venv demo-env
+./demo-env/bin/python -m pip install --no-index --no-deps ./aithos_security_tooling-0.1.0-py3-none-any.whl
+mkdir source
+python3 -m tarfile -e ./aithos_security_tooling-0.1.0.tar.gz ./source
+./demo-env/bin/python -m aithos_security_tooling.assess \
+  ./source/aithos_security_tooling-0.1.0/examples/cases/synthetic-smallbiz ./report
+cmp ./report/assessment.json ./source/aithos_security_tooling-0.1.0/examples/reports/assessment.json
+cmp ./report/assessment.md ./source/aithos_security_tooling-0.1.0/examples/reports/assessment.md
 ```
 
-The example is wholly fictional. Open `_generated/assessment.md` and `_generated/assessment.json`. The output directory is private to the current user on POSIX systems. Do not use the fixture's `authorized: true` flag as a substitute for written authority in a real engagement.
+Read `report/assessment.md` and `report/assessment.json`. The case is **entirely fictional**: three invented assets, five example findings, a simulated firewall query error, and a second firewall collection explicitly marked `NOT_TESTED`. The query error produces no security finding. A historical selected-control record is labelled historical and says current state is unknown. The synthetic scope label and hash are **unverified placeholders**, not permission to connect to a host. The report is reproducible because its fictional input and expected output ship in the source archive.
 
-## What works today
+The source archive also contains its tests and supporting scripts. To run the synthetic scope-refusal tests from that extracted archive, use:
 
-- Explicit asset and method scope in a versioned manifest.
-- Read-only import of reviewed manual findings, Trivy vulnerability JSON, minimized redacted Gitleaks JSON, and selected Windows control records.
-- Stable finding IDs from client, asset and root cause; duplicate evidence retention; manual adjudication of scanner candidates.
-- File hashes, tool versions, source times where known, and clear historical/unknown labels.
-- A signed read-only scope, shared connection budget and one bounded Windows Firewall ActiveStore collector, tested only with fictional inputs in this phase.
-- Separate `PASS`, `FAIL`, `ERROR` and `NOT_TESTED` collection results; collection errors do not become vulnerabilities.
-- Matching machine-readable JSON and human-readable Markdown from one result object.
-- Local path, symlink, size, redacted-Gitleaks-input, timestamp and output-permission checks.
+```sh
+cd ./source/aithos_security_tooling-0.1.0
+PYTHONPATH=src ../../demo-env/bin/python -m unittest discover -s tests -p test_scope.py -v
+```
 
-The linked offline profile remains documentation for operators. The case manifest is a **declared scope**; live execution requires a separate signed scope and budget ledger. Neither proves legal authority or asset ownership. A human operator must verify written authorization and data-handling rules before creating a real case. Source inputs must already be minimized and free of credentials or sensitive personal data.
+These tests create temporary local signatures and mock SSH execution; they do not contact an endpoint. The [development instructions](docs/development.md) give the full build and test commands.
 
-## Documentation
+## Supported work
 
-- [Architecture and schema](docs/architecture.md)
-- [Signed scope and connection budget](docs/scope-enforcement.md) and [Windows Firewall collector](docs/firewall-collector.md)
-- [Build dependency security](docs/dependency-security.md), [release process](docs/release-process.md) and [release candidate checklist](docs/release-candidate.md)
-- [Assessment safety and authorization](docs/safety.md)
-- [Offline execution profile](profiles/offline-import.json) and [generic report template](templates/assessment-report.md)
-- [Development and CI reproduction](docs/development.md)
-- [Supported environments and limitations](docs/limitations.md)
-- [Licensing and dependencies](docs/licensing.md)
-- [Release notes](docs/release-notes.md) and [roadmap](docs/roadmap.md)
-- [Security policy](SECURITY.md) and [contribution guide](CONTRIBUTING.md)
+- Import reviewed manual records, Trivy vulnerability JSON, **minimized and redacted** Gitleaks JSON, selected historical Windows records, and a narrow Windows Firewall collector JSON format.
+- Preserve evidence source, time, file digest, parser version, declared method, review status and uncertainty where available. Source labels do not authenticate an asset or prove a live collection occurred.
+- Keep scanner candidates and collection failures separate from reviewed findings; report `PASS`, `FAIL`, `ERROR` and `NOT_TESTED` selected controls explicitly.
+- Deduplicate findings by an operator-supplied semantic root cause and generate matching JSON and Markdown from one normalized result.
+- Demonstrate a signed scope and bounded, read-only Windows Firewall collector **in synthetic tests only**. The offline importer makes no network connection. The collector is experimental and has not been validated on a live asset in this release tree.
 
-This repository contains **synthetic examples only**. Client records, Aithos infrastructure assessments, production configurations, keys and scanner caches belong in separate private workspaces. Aithos Innovation retains ownership of its internal pilot evidence, which is not distributed here.
+A case's `authorized: true` field is a declaration by its preparer, not proof of written authorization. Do not import secrets, patient data, private assessment records, or unredacted scanner hits. Store real cases in a separate access-controlled workspace. See [capabilities and evidence](docs/capability-matrix.md), [safety](docs/safety.md), [schema](docs/schema.md), and [scope limits](docs/scope-enforcement.md).
+
+## Limits and project information
+
+Python compatibility is checked in Ubuntu CI; Windows runtime and ACL behavior are not validated. The scope budget uses local storage and cannot resist rollback by a person who controls that storage. The release manifest and provenance-shaped record are **unsigned**. Reviewers must verify the source commit, CI run, dependency locks and artifact hashes independently. See [known limitations](docs/limitations.md) and [development setup](docs/development.md).
+
+The proposed license for original Aithos material is [MIT](LICENSE), subject to founder confirmation of publication rights and the copyright-holder wording. External tools keep their own licenses; see [third-party notices](THIRD_PARTY_NOTICES.md). Contributions should use fictional reproducers and follow [CONTRIBUTING.md](CONTRIBUTING.md). Report framework vulnerabilities through GitHub's private vulnerability reporting form once enabled; [SECURITY.md](SECURITY.md) describes the proposed intake and the remaining operator decision. Do not put sensitive details in a public issue.

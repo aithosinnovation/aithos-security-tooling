@@ -107,7 +107,7 @@ def normalize(data):
                 errors.append("unexpected_profile")
                 continue
             groups[profile["name"]].append(profile)
-    else:
+    elif status == "error":
         errors.append(data["error_code"])
     results = []
     for name in PROFILES:
