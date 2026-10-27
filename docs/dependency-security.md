@@ -1,0 +1,15 @@
+# Build dependency security review
+
+Reviewed 2026-10-27. The project has no runtime Python dependencies. `setuptools` is a **direct build-system requirement** in `pyproject.toml`; an isolated PEP 517 build installs the exact pinned version. It is not imported by the assessment runtime. `requirements-ci.txt` separately pins build, audit, and lint tools for development and CI.
+
+| Advisory | Affected setuptools | Fixed version | Reachability in this project before update |
+|---|---:|---:|---|
+| [GHSA-5rjg-fvgr-3xxf](https://github.com/advisories/GHSA-5rjg-fvgr-3xxf) | `<78.1.1` | `78.1.1` | The pinned `75.8.0` was affected. The vulnerable `PackageIndex.download` path is legacy and is not called by this project's normal PEP 517 build; exposure would require use of that path with an attacker-influenced URL. |
+| [GHSA-h35f-9h28-mq5c](https://github.com/advisories/GHSA-h35f-9h28-mq5c) | `<83.0.0` | `83.0.0` | The pinned version was affected. The issue concerns non-ASCII exclusion patterns in `MANIFEST.in` on normalization-preserving filesystems, especially macOS. The earlier project did not have such rules, but the build artifact must still be inspected before publication. |
+| [GHSA-xmj3-9gf7-h52w](https://github.com/advisories/GHSA-xmj3-9gf7-h52w) | `>=38.2.2,<84.1.0` | `84.1.0` | The pinned version was affected. The vulnerable legacy wheel-to-egg installation path is Windows-specific and is not used by this project's standard build. An attacker-controlled wheel would be required. |
+
+The setuptools maintainer's page for GHSA-h35f still displayed an older, unpatched state when checked; GitHub's reviewed advisory database and the [official v83.0.0 changelog](https://setuptools.pypa.io/en/latest/history.html#v83-0-0) identify the fix. The build pin is now `setuptools==84.1.0`, which PyPI declares compatible with Python 3.10 and later. Both source and wheel builds resolved the exact version in isolated build environments. The project remains on setuptools because the patched backend builds the current package successfully; migrating backend would add change without a demonstrated need.
+
+The local `pip-audit` check of pinned CI/build requirements reported no known vulnerabilities at the time of review. That is an advisory snapshot, not proof of absence. CI reruns the check. The source and wheel archives are inspected for unexpected files, private paths, secret markers, license metadata, and runtime dependencies. No advisory is suppressed. Verify Dependabot's alert state after the private pull request merges; alert closure is GitHub's observation, not a substitute for the tested build.
+
+Tool licensing: setuptools, `build`, and Ruff are MIT licensed; `pip-audit` is Apache 2.0. These are invoked as external development tools and are not copied into the Aithos distribution. Review transitive tool licenses before redistributing a bundled development environment. The wheel's package metadata declares MIT and no runtime `Requires-Dist` entries. Original Aithos source publication rights still require founder confirmation before any public release.

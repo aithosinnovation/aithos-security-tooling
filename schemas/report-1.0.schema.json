@@ -36,6 +36,12 @@
     "scope": {
       "type": "string"
     },
+    "scope_id": {
+      "type": "string"
+    },
+    "scope_sha256": {
+      "type": "string"
+    },
     "limitations": {
       "type": "string"
     },
@@ -59,6 +65,20 @@
           "observed_utc",
           "sha256"
         ]
+      }
+    },
+    "control_results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["asset_id", "scope_id", "source", "source_sha256", "collector", "collector_version", "parser_version", "observed_utc", "completed_utc", "control_id", "state", "observation", "criterion", "confidence", "review_required", "reviewer_disposition"]
+      }
+    },
+    "collection_errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["asset_id", "source", "code"]
       }
     },
     "findings": {

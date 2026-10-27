@@ -32,6 +32,8 @@ jobs:
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: ${{ matrix.python }}
+      - name: Install pinned development and build tools
+        run: python -m pip install --disable-pip-version-check -r requirements-ci.txt
       - name: Syntax, style and dependency declaration
         run: |
           python -m compileall -q src tests scripts
@@ -39,6 +41,8 @@ jobs:
           python scripts/check_public_boundary.py
           python scripts/validate_schemas.py
           python -m pip check
+          ruff check src tests scripts --select E4,E7,E9,F,S
+          ruff format --check src tests scripts
       - name: Unit tests
         run: python -m unittest discover -s tests -v
       - name: Reproduce synthetic report
@@ -47,6 +51,35 @@ jobs:
           python scripts/verify_example.py _generated
           cmp _generated/assessment.json examples/reports/assessment.json
           cmp _generated/assessment.md examples/reports/assessment.md
+      - name: Build and inspect release candidate artifacts
+        env:
+          SOURCE_DATE_EPOCH: '1793088000'
+        run: |
+          python -m build --sdist --wheel --outdir dist
+          python scripts/normalize_sdist.py dist/aithos_security_tooling-0.1.0.tar.gz
+          python scripts/inspect_artifacts.py dist
+          python -m build --sdist --wheel --outdir dist-repeat
+          python scripts/normalize_sdist.py dist-repeat/aithos_security_tooling-0.1.0.tar.gz
+          python scripts/inspect_artifacts.py dist-repeat
+          cmp dist/aithos_security_tooling-0.1.0.tar.gz dist-repeat/aithos_security_tooling-0.1.0.tar.gz
+          cmp dist/aithos_security_tooling-0.1.0-py3-none-any.whl dist-repeat/aithos_security_tooling-0.1.0-py3-none-any.whl
+
+  dependencies:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout without persistent credentials
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Audit pinned build and development requirements
+        run: |
+          python -m pip install --disable-pip-version-check -r requirements-ci.txt
+          pip-audit --requirement requirements-ci.txt --progress-spinner off
 
   secrets:
     runs-on: ubuntu-24.04

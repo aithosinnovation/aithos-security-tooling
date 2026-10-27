@@ -7,8 +7,12 @@ Development and CI invoke external tools without incorporating them into the lic
 | Tool | Use | License / source |
 |---|---|---|
 | Python and standard library | Runtime and tests | [Python Software Foundation License](https://docs.python.org/3/license.html) |
-| setuptools | Source-package build backend only | [MIT](https://github.com/pypa/setuptools/blob/main/LICENSE) |
+| setuptools 84.1.0 | Source-package build backend only | [MIT](https://github.com/pypa/setuptools/blob/main/LICENSE) |
+| build 1.6.1 | Local and CI source/wheel packaging | [MIT](https://github.com/pypa/build/blob/main/LICENSE) |
+| Ruff 0.17.3 | Local and CI lint and formatting checks | [MIT](https://github.com/astral-sh/ruff/blob/main/LICENSE) |
+| pip-audit 2.10.1 | Local and CI dependency advisory check | [Apache-2.0](https://github.com/pypa/pip-audit/blob/main/LICENSE) |
 | Gitleaks 8.30.1 | Optional local and CI secret detection | [MIT](https://github.com/gitleaks/gitleaks/blob/master/LICENSE) |
+| OpenSSH ssh and ssh-keygen | Optional signed-scope verification and read-only SSH transport; external operating-system tools | [OpenSSH licenses](https://www.openssh.com/portable.html) |
 | actions/checkout v4.2.2 | CI checkout action, SHA pinned | [MIT](https://github.com/actions/checkout/blob/main/LICENSE) |
 | actions/setup-python v5.6.0 | CI Python setup action, SHA pinned | [MIT](https://github.com/actions/setup-python/blob/main/LICENSE) |
 

@@ -12,6 +12,8 @@
     }
   ],
   "client_id": "fictional-exampleco",
+  "collection_errors": [],
+  "control_results": [],
   "evidence": [
     {
       "asset_id": "demo-web",
@@ -59,14 +61,22 @@
   "findings": [
     {
       "asset_id": "demo-win",
+      "collection_utc": "unknown",
+      "collector": "synthetic control fixture",
+      "collector_version": "fixture-1",
+      "confidence": "not assessed",
       "controls": "Selected historical source field only",
+      "evaluation_criteria": "Selected control passed flag is literal true",
       "evidence": [
         {
+          "collector_version": "fixture-1",
+          "observed_utc": "unknown",
           "sha256": "90faf71b535fe6b17d50c30b9d9f8e7de6d43a4b346575193439bb236e4794f8",
           "source": "windows.json",
           "tool": "synthetic control fixture"
         }
       ],
+      "evidence_basis": "historical",
       "id": "ATH-61DC1B70DF93",
       "impact": "Potential control gap requires current validation",
       "observation": "Synthetic false flag requiring validation if observed on a real asset",
@@ -74,25 +84,35 @@
         "demo_smb1_disabled"
       ],
       "owner": "Asset owner",
+      "parser_version": "1.0.0",
       "priority": "unrated",
       "recommendation": "Recheck this setting on the live asset in an authorized window",
       "residual_risk": "Current endpoint state unknown",
       "reviewer_disposition": "Historical selected-control import; live-state review pending",
       "root_cause": "demo_smb1_disabled",
+      "scope_id": "unbound",
       "status": "potential requiring validation",
       "title": "Fictional SMB1 disabled flag",
       "verification": "Confirm on live asset before remediation"
     },
     {
       "asset_id": "demo-web",
+      "collection_utc": "unknown",
+      "collector": "synthetic Trivy-shaped fixture",
+      "collector_version": "fixture-1",
+      "confidence": "not assessed",
       "controls": "",
+      "evaluation_criteria": "not supplied",
       "evidence": [
         {
+          "collector_version": "fixture-1",
+          "observed_utc": "unknown",
           "sha256": "ef17690ca1344c72c34e3adfda84db0a45262c9f71d374e8ae0a1ad2b475c5ca",
           "source": "trivy.json",
           "tool": "synthetic Trivy-shaped fixture"
         }
       ],
+      "evidence_basis": "scanner-candidate",
       "id": "ATH-6E36C7DC5327",
       "impact": "Scanner severity requires contextual validation",
       "observation": "Installed 1.0.0; fixed 1.0.1",
@@ -100,25 +120,35 @@
         "CVE-2099-0001"
       ],
       "owner": "",
+      "parser_version": "1.0.0",
       "priority": "unrated",
       "recommendation": "",
       "residual_risk": "",
       "reviewer_disposition": "",
       "root_cause": "synthetic-lockfile.json:example-lib:CVE-2099-0001",
+      "scope_id": "unbound",
       "status": "potential requiring validation",
       "title": "Dependency advisory CVE-2099-0001",
       "verification": ""
     },
     {
       "asset_id": "demo-web",
+      "collection_utc": "unknown",
+      "collector": "fictional reviewer fixture",
+      "collector_version": "fixture-1",
+      "confidence": "not assessed",
       "controls": "None assessed in this fictional example",
+      "evaluation_criteria": "not supplied",
       "evidence": [
         {
+          "collector_version": "fixture-1",
+          "observed_utc": "unknown",
           "sha256": "b35cb046b5e481200eea0af6ad9760e382f1459f03bcd2c4661194f0c66a494d",
           "source": "manual.json",
           "tool": "fictional reviewer fixture"
         }
       ],
+      "evidence_basis": "reviewer-interpretation",
       "id": "ATH-ADB32712AAC3",
       "impact": "A real deployment could expose diagnostic data if the route were reachable",
       "observation": "Synthetic configuration flag only; no request was sent",
@@ -126,25 +156,35 @@
         "SYN-01"
       ],
       "owner": "Fictional application owner",
+      "parser_version": "1.0.0",
       "priority": "medium",
       "recommendation": "Disable or protect the route after owner-approved testing",
       "residual_risk": "Unknown outside this fixture",
       "reviewer_disposition": "Synthetic demonstration, not an independent review",
       "root_cause": "fictional-debug-route-enabled",
+      "scope_id": "unbound",
       "status": "confirmed configuration weakness",
       "title": "Fictional debug route enabled",
       "verification": "Inspect the intended deployment and verify the route is unavailable to unauthorized users"
     },
     {
       "asset_id": "demo-win",
+      "collection_utc": "unknown",
+      "collector": "synthetic control fixture",
+      "collector_version": "fixture-1",
+      "confidence": "not assessed",
       "controls": "Selected historical source field only",
+      "evaluation_criteria": "Selected control passed flag is literal true",
       "evidence": [
         {
+          "collector_version": "fixture-1",
+          "observed_utc": "unknown",
           "sha256": "90faf71b535fe6b17d50c30b9d9f8e7de6d43a4b346575193439bb236e4794f8",
           "source": "windows.json",
           "tool": "synthetic control fixture"
         }
       ],
+      "evidence_basis": "historical",
       "id": "ATH-C1D19DA4B2CE",
       "impact": "No current weakness established by this historical flag",
       "observation": "Synthetic true flag",
@@ -152,30 +192,42 @@
         "demo_firewall_enabled"
       ],
       "owner": "Asset owner",
+      "parser_version": "1.0.0",
       "priority": "informational",
       "recommendation": "Recheck this setting on the live asset in an authorized window",
       "residual_risk": "Current endpoint state unknown",
       "reviewer_disposition": "Historical selected-control import; live-state review pending",
       "root_cause": "demo_firewall_enabled",
+      "scope_id": "unbound",
       "status": "historical control",
       "title": "Fictional firewall enabled flag",
       "verification": "Recheck live state before relying on this historical control"
     },
     {
       "asset_id": "demo-web",
+      "collection_utc": "unknown",
+      "collector": "fictional reviewer fixture",
+      "collector_version": "fixture-1",
+      "confidence": "not assessed",
       "controls": "Manual type/context review in fixture",
+      "evaluation_criteria": "not supplied",
       "evidence": [
         {
+          "collector_version": "fixture-1",
+          "observed_utc": "unknown",
           "sha256": "4bd72f158bcee49b41e576278440be220acc742e13304c31d0404819f70dffea",
           "source": "gitleaks.json",
           "tool": "synthetic Gitleaks-shaped fixture"
         },
         {
+          "collector_version": "fixture-1",
+          "observed_utc": "unknown",
           "sha256": "b35cb046b5e481200eea0af6ad9760e382f1459f03bcd2c4661194f0c66a494d",
           "source": "manual.json",
           "tool": "fictional reviewer fixture"
         }
       ],
+      "evidence_basis": "reviewer-interpretation",
       "id": "ATH-F5638DC62002",
       "impact": "No credential exposure in this fictional example",
       "observation": "Synthetic redacted scanner match represents a non-secret storage label",
@@ -184,11 +236,13 @@
         "synthetic-fingerprint-1"
       ],
       "owner": "Fictional reviewer",
+      "parser_version": "1.0.0",
       "priority": "informational",
       "recommendation": "Retain the adjudication and re-evaluate if source meaning changes",
       "residual_risk": "None established for this synthetic match",
       "reviewer_disposition": "Synthetic manual classification only",
       "root_cause": "src/demo.py:generic-api-key:7",
+      "scope_id": "unbound",
       "status": "false positive",
       "title": "Fictional browser storage key is not a credential",
       "verification": "Review source context in a real engagement without printing secret values"
@@ -198,5 +252,7 @@
   "manifest_sha256": "b19247e69bb9022e4af7de880e3b6589bfb736726012d1189cdbf6145cc98fa0",
   "review_status": "synthetic fixture only",
   "schema": "aithos.findings/1.0",
-  "scope": "Synthetic offline demonstration only; no real asset, client, endpoint or authorization."
+  "scope": "Synthetic offline demonstration only; no real asset, client, endpoint or authorization.",
+  "scope_id": "unbound",
+  "scope_sha256": "unknown"
 }

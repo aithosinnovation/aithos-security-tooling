@@ -37,6 +37,13 @@
     "scope": {
       "type": "string"
     },
+    "scope_id": {
+      "type": "string"
+    },
+    "scope_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
     "limitations": {
       "type": "string"
     },
@@ -92,6 +99,7 @@
               "trivy",
               "gitleaks",
               "windows_baseline"
+              ,"windows_firewall"
             ]
           },
           "asset_id": {

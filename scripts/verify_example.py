@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Confirm committed example output matches the fictional input exactly."""
+
 import json
 from pathlib import Path
 import sys
