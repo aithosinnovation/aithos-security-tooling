@@ -1,0 +1,47 @@
+# v0.1.0 release candidate build and verification
+
+This is a **private, unpublished candidate**. Do not create or push `v0.1.0`, publish a GitHub release, upload to a package index, or change visibility without a separate founder decision. The code is an early, limited assessment framework; passing checks do not certify a system or establish compliance.
+
+## Build profile v1
+
+The authorized source is one reviewed Git commit with a clean working tree. CI uses Python 3.10, 3.11 and 3.12 on Ubuntu 24.04. The release artifacts are built on each version with `build --no-isolation`; the pinned, hash-verified `setuptools==84.1.0` installed from `requirements-ci.lock` is the build backend. `SOURCE_DATE_EPOCH=1793088000` is fixed for both builds and source-archive normalization. Source and wheel bytes must match across two builds on the same runner. The wheel is installed and imported without `PYTHONPATH=src`.
+
+The Python 3.12 job writes `_generated/test-results.json`, `_generated/release-manifest.json` and `_generated/provenance.intoto.json`. The manifest binds the checked-out commit and tree, input-file hashes, installed tool versions, test summary, artifact names, sizes and SHA256 digests. The in-toto Statement uses the SLSA provenance v1 predicate shape. **It is unsigned and does not claim a SLSA level.** The build script cannot know the final GitHub job conclusion while it is running; an operator must verify the completed run separately.
+
+The inspected artifacts and records are retained for seven days in a **private GitHub Actions artifact**. Artifact upload does not publish a release. GitHub-hosted artifact attestations require an eligible plan for private repositories; this project does not claim one. If that capability becomes available, add a separately reviewed signed attestation and verify it before publication.
+
+Validate workflow edits locally with checksum-verified actionlint 1.7.12 before pushing; an invalid workflow may fail before its own validation job starts. CI repeats actionlint once the workflow parses.
+
+## Local reproduction
+
+Use a clean checkout of the candidate commit and an isolated Python 3.12 environment. Install build tools with `python -m pip install --require-hashes --only-binary=:all: -r requirements-ci.lock`; do not use build isolation. Run:
+
+```sh
+export PYTHONPATH=src SOURCE_DATE_EPOCH=1793088000
+python scripts/run_tests.py
+python -m build --no-isolation --sdist --wheel --outdir dist
+python scripts/normalize_sdist.py dist/aithos_security_tooling-0.1.0.tar.gz
+python scripts/inspect_artifacts.py dist
+python -m build --no-isolation --sdist --wheel --outdir dist-repeat
+python scripts/normalize_sdist.py dist-repeat/aithos_security_tooling-0.1.0.tar.gz
+python scripts/inspect_artifacts.py dist-repeat
+python scripts/release_manifest.py
+python scripts/release_manifest.py --verify --expected-commit <reviewed-commit>
+```
+
+The manifest generator refuses a dirty tracked worktree, an unexpected build-backend version, missing tests or differing artifact bytes. It checks every source/wheel member against the reviewed public-file allowlist and compares included source bytes with the checkout. The verifier recomputes artifact and test-summary digests and checks the unsigned Statement against the manifest. A separately downloaded CI artifact must be associated with a successful GitHub workflow run whose `head_sha` equals the reviewed commit. A local reproduction is recorded as `builder.kind=local`; it must not be described as an independent GitHub verification.
+
+## Dependency update procedure
+
+`requirements-ci.txt` defines Python 3.10–3.12 build/test inputs. `requirements-audit.txt` defines the Python 3.12-only advisory toolchain. The two lock files include transitive versions and SHA256 hashes. To update, review each upstream release/advisory and license, then regenerate with reviewed uv 0.13.5:
+
+```sh
+uv pip compile requirements-ci.txt --universal --python-version 3.10 --generate-hashes --only-binary=:all: --output-file requirements-ci.lock
+uv pip compile requirements-audit.txt --universal --python-version 3.12 --generate-hashes --only-binary=:all: --output-file requirements-audit.lock
+```
+
+Verify the uv binary against its official PyPI or release checksum before using it. Do not run a remote installation script without review. Install both locks in fresh environments with pip's `--require-hashes --only-binary=:all:`, run `pip check`, audit both locks, and test all three Python versions in CI. Review changed transitive packages rather than accepting a lockfile diff mechanically. The runtime package has no Python dependencies.
+
+## Publication decision
+
+Before a tag or public release, the founder must approve Aithos publication rights, the MIT grant, trademark use, the exact merged commit, the verified CI artifact hashes, any security contact, repository visibility and publication destination. A reviewer must confirm no actual assessment material or private endpoint appears in Git history or the exact artifacts. The [candidate checklist](release-candidate.md) records remaining technical and operational gates.

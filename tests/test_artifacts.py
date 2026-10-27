@@ -12,6 +12,8 @@ class ArtifactTests(unittest.TestCase):
             ("pkg/../secret.txt", b"safe"),
             ("pkg/.env", b"safe"),
             ("pkg/config.txt", b"-----BEGIN " + b"OPENSSH PRIVATE KEY-----"),
+            ("pkg/dsa.txt", b"-----BEGIN " + b"DSA PRIVATE KEY-----"),
+            ("pkg/pgp.txt", b"-----BEGIN PGP " + b"PRIVATE KEY BLOCK-----"),
             ("pkg/address.txt", b"192." + b"168.1.20"),
             ("pkg/private-a.txt", b"10." + b"20.30.40"),
             ("pkg/private-b.txt", b"172." + b"20.30.40"),

@@ -12,6 +12,7 @@ import zipfile
 
 ROOT_NAME = "aithos_security_tooling-0.1.0"
 PACKAGE = "aithos_security_tooling"
+ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = {
     "assess.py",
     "executor.py",
@@ -21,7 +22,7 @@ REQUIRED = {
 }
 DENIED_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".age", ".pcap", ".db", ".sqlite"}
 PRIVATE_TEXT = re.compile(
-    rb"-----BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY-----|(?i:cloudflare[_-]?tunnel[_-]?token)|\b(?:10\.\d{1,3}|172\.(?:1[6-9]|2[0-9]|3[01])|100\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])|192\.168)\.\d{1,3}\.\d{1,3}\b"
+    rb"-----BEGIN (?:RSA |OPENSSH |EC |DSA |ENCRYPTED )?PRIVATE KEY-----|-----BEGIN PGP PRIVATE KEY BLOCK-----|(?i:cloudflare[_-]?tunnel[_-]?token)|\b(?:10\.\d{1,3}|172\.(?:1[6-9]|2[0-9]|3[01])|100\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])|192\.168)\.\d{1,3}\.\d{1,3}\b"
 )
 
 
@@ -51,6 +52,17 @@ def check_member(name, data):
         or PRIVATE_TEXT.search(data)
     ):
         raise ValueError("sensitive or oversized artifact member")
+
+
+def reviewed_package_files():
+    allowed = {
+        line
+        for line in (ROOT / "public-files.txt").read_text(encoding="utf-8").splitlines()
+        if line
+    }
+    return {
+        name for name in allowed if name.startswith("src/aithos_security_tooling/")
+    }, {name for name in allowed if name.startswith("tests/")}
 
 
 def inspect_wheel(path):
@@ -83,6 +95,22 @@ def inspect_wheel(path):
         for name in members
     ):
         raise ValueError("unexpected wheel path")
+    package_files, _ = reviewed_package_files()
+    expected = {name.replace("src/", "", 1) for name in package_files} | {
+        ROOT_NAME + ".dist-info/" + name
+        for name in (
+            "licenses/LICENSE",
+            "METADATA",
+            "WHEEL",
+            "top_level.txt",
+            "RECORD",
+        )
+    }
+    if set(members) != expected:
+        raise ValueError("wheel members differ from reviewed source allowlist")
+    for name in package_files:
+        if members[name.removeprefix("src/")] != (ROOT / name).read_bytes():
+            raise ValueError("wheel package bytes differ from reviewed source")
     metadata = members.get(ROOT_NAME + ".dist-info/METADATA", b"")
     if b"Requires-Dist:" in metadata or b"License-Expression: MIT" not in metadata:
         raise ValueError("wheel has unexpected dependency or license metadata")
@@ -133,6 +161,35 @@ def inspect_sdist(path):
         for name in members
     ):
         raise ValueError("unexpected source path")
+    package_files, test_files = reviewed_package_files()
+    expected = (
+        {ROOT_NAME + "/" + name for name in package_files | test_files}
+        | {
+            ROOT_NAME + "/" + name
+            for name in (
+                "LICENSE",
+                "MANIFEST.in",
+                "PKG-INFO",
+                "README.md",
+                "pyproject.toml",
+                "setup.cfg",
+            )
+        }
+        | {
+            ROOT_NAME + "/src/aithos_security_tooling.egg-info/" + name
+            for name in (
+                "PKG-INFO",
+                "SOURCES.txt",
+                "dependency_links.txt",
+                "top_level.txt",
+            )
+        }
+    )
+    if set(members) != expected:
+        raise ValueError("source members differ from reviewed file allowlist")
+    for name in package_files | test_files:
+        if members[ROOT_NAME + "/" + name] != (ROOT / name).read_bytes():
+            raise ValueError("source archive bytes differ from reviewed source")
     return len(members)
 
 
