@@ -18,6 +18,6 @@ Development and CI invoke external tools without incorporating them into the lic
 | OpenSSH ssh and ssh-keygen | Optional signed-scope verification and read-only SSH transport; external operating-system tools | [OpenSSH licenses](https://www.openssh.com/portable.html) |
 | actions/checkout v4.2.2 | CI checkout action, SHA pinned | [MIT](https://github.com/actions/checkout/blob/main/LICENSE) |
 | actions/setup-python v5.6.0 | CI Python setup action, SHA pinned | [MIT](https://github.com/actions/setup-python/blob/main/LICENSE) |
-| actions/upload-artifact v6.0.0 | Retains CI candidate artifacts for seven days, SHA pinned | [MIT](https://github.com/actions/upload-artifact/blob/main/LICENSE) |
+| actions/upload-artifact v6.0.0 | Retains CI build artifacts for seven days, SHA pinned | [MIT](https://github.com/actions/upload-artifact/blob/main/LICENSE) |
 
 Trivy, Lynis, Nmap, Semgrep, Nuclei and other scanners are **not** dependencies of this repository or automatically run by the framework. Their own licenses and operational permissions apply if an operator uses them separately. In particular, Nmap's NPSL is not an MIT license. External tool license terms are not replaced by this repository's MIT license.

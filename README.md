@@ -6,7 +6,7 @@ It is **not** a comprehensive vulnerability scanner, penetration testing agent, 
 
 ## Reproduce the fictional demonstration
 
-Use Python 3.10–3.12 on Linux. Obtain both `aithos_security_tooling-0.1.0-py3-none-any.whl` and `aithos_security_tooling-0.1.0.tar.gz` from the same verified candidate, and compare their SHA256 values with its release manifest. The source archive carries the example; the wheel carries the runtime. Run these commands in an empty directory containing only those two archives:
+Use Python 3.10–3.12 on Linux. Obtain both `aithos_security_tooling-0.1.0-py3-none-any.whl` and `aithos_security_tooling-0.1.0.tar.gz` from the same verified release build, and compare their SHA256 values with its release manifest. The source archive carries the example; the wheel carries the runtime. Run these commands in an empty directory containing only those two archives:
 
 ```sh
 python3 -m venv demo-env
@@ -44,4 +44,4 @@ A case's `authorized: true` field is a declaration by its preparer, not proof of
 
 Python compatibility is checked in Ubuntu CI; Windows runtime and ACL behavior are not validated. The scope budget uses local storage and cannot resist rollback by a person who controls that storage. The release manifest and provenance-shaped record are **unsigned**. Reviewers must verify the source commit, CI run, dependency locks and artifact hashes independently. See [known limitations](docs/limitations.md) and [development setup](docs/development.md).
 
-The proposed license for original Aithos material is [MIT](LICENSE), subject to founder confirmation of publication rights and the copyright-holder wording. External tools keep their own licenses; see [third-party notices](THIRD_PARTY_NOTICES.md). Contributions should use fictional reproducers and follow [CONTRIBUTING.md](CONTRIBUTING.md). Report framework vulnerabilities through GitHub's private vulnerability reporting form once enabled; [SECURITY.md](SECURITY.md) describes the proposed intake and the remaining operator decision. Do not put sensitive details in a public issue.
+The [MIT license](LICENSE) applies to original material that Aithos Innovation is authorized to license. External tools keep their own licenses; see [third-party notices](THIRD_PARTY_NOTICES.md). Contributions should use fictional reproducers and follow [CONTRIBUTING.md](CONTRIBUTING.md). Report framework vulnerabilities privately as described in [SECURITY.md](SECURITY.md). Do not put sensitive details in a public issue.

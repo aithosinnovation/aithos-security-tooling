@@ -1,6 +1,6 @@
-# v0.1.0 release candidate build and verification
+# v0.1.0 build and verification
 
-This is an experimental candidate. Aithos must approve the exact commit, artifacts and publication operation separately. The code is an early, limited assessment framework; passing checks do not certify a system or establish compliance.
+This is an experimental, limited assessment framework. Aithos approves the exact commit, artifacts and publication operation separately. Passing checks do not certify a system or establish compliance.
 
 ## Build profile v1
 
@@ -14,7 +14,7 @@ Validate workflow edits locally with checksum-verified actionlint 1.7.12 before 
 
 ## Local reproduction
 
-Use a clean checkout of the candidate commit and an isolated Python 3.12 environment. Install build tools with `python -m pip install --require-hashes --only-binary=:all: -r requirements-ci.lock`; do not use build isolation. Run:
+Use a clean checkout of the release commit and an isolated Python 3.12 environment. Install build tools with `python -m pip install --require-hashes --only-binary=:all: -r requirements-ci.lock`; do not use build isolation. Run:
 
 ```sh
 export PYTHONPATH=src SOURCE_DATE_EPOCH=1793088000
@@ -29,7 +29,7 @@ python scripts/release_manifest.py
 python scripts/release_manifest.py --verify --expected-commit <reviewed-commit>
 ```
 
-The manifest generator refuses a dirty tracked worktree, an unexpected build-backend version, missing tests or differing artifact bytes. It checks every source/wheel member against the reviewed public-file allowlist and compares included source bytes with the checkout. The verifier recomputes artifact and test-summary digests and checks the unsigned Statement against the manifest. A separately downloaded CI artifact must be associated with a successful GitHub workflow run whose `head_sha` equals the reviewed commit. A local reproduction is recorded as `builder.kind=local`; it must not be described as an independent GitHub verification.
+The manifest generator refuses a dirty tracked worktree, an unexpected build-backend version, missing tests or differing artifact bytes. It checks every source/wheel member against the reviewed public-file allowlist and compares included source bytes with the checkout. The verifier recomputes artifact and test-summary digests and checks the unsigned Statement against the manifest. Use the successful **push** workflow artifact for a release commit: its run `head_sha` and manifest source commit must both equal that commit. A pull-request workflow may build a synthetic merge commit even when its package bytes match. A local reproduction is recorded as `builder.kind=local`; it must not be described as an independent GitHub verification.
 
 ## Dependency update procedure
 
@@ -44,4 +44,4 @@ Verify the uv binary against its official PyPI or release checksum before using 
 
 ## Publication decision
 
-Before a tag or public release, the founder must approve Aithos publication rights, the MIT grant, trademark use, the exact merged commit, the verified CI artifact hashes, any security contact, repository visibility and publication destination. A reviewer must confirm no actual assessment material or private endpoint appears in Git history or the exact artifacts. The [candidate checklist](release-candidate.md) records remaining technical and operational gates.
+Before a tag or public release, the founder must approve publication rights, the MIT grant, trademark use, supported versions, security-report retention, the exact merged commit, CI artifact hashes, reporting channel and responders, repository visibility and destination. A reviewer must confirm no actual assessment material or private endpoint appears in Git history or the exact artifacts. The [release verification note](release-candidate.md) explains what the build checks establish.
