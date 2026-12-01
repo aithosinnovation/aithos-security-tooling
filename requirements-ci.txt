@@ -1,4 +1,4 @@
 # Test/build tools for Python 3.10-3.12; install from requirements-ci.lock.
 build==1.6.1
-ruff==0.17.3
+ruff==0.17.6
 setuptools==84.1.0
