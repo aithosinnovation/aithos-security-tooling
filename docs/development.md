@@ -12,7 +12,7 @@ python3 -m venv .venv
 .venv/bin/python scripts/validate_schemas.py
 .venv/bin/ruff check src tests scripts --select E4,E7,E9,F,S
 .venv/bin/ruff format --check src tests scripts
-.venv/bin/python scripts/run_tests.py
+(umask 022; .venv/bin/python scripts/run_tests.py)
 .venv/bin/python -m pip check
 .venv/bin/python -m aithos_security_tooling.assess examples/cases/synthetic-smallbiz _generated
 .venv/bin/python scripts/verify_example.py _generated
@@ -26,6 +26,8 @@ export SOURCE_DATE_EPOCH=1793088000
 .venv/bin/python scripts/normalize_sdist.py dist-repeat/aithos_security_tooling-0.1.0.tar.gz
 .venv/bin/python scripts/inspect_artifacts.py dist-repeat
 ```
+
+The test subshell uses `umask 022` so the temporary trusted signer fixture passes the scope verifier's file-mode check. If your shell uses `umask 002`, the unwrapped test command can fail with `trusted signer file is unsafe`. The subshell preserves your interactive shell's umask.
 
 Before pushing a workflow edit, run actionlint 1.7.12 against `.github/workflows/ci.yml` using its official checksum-verified binary. CI also runs that validation, but an invalid workflow may fail before any CI job starts. Review the [release process](release-process.md) for the fixed build profile.
 

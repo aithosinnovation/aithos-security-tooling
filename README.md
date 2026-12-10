@@ -25,10 +25,10 @@ The source archive also contains its tests and supporting scripts. To run the sy
 
 ```sh
 cd ./source/aithos_security_tooling-0.1.0
-PYTHONPATH=src ../../demo-env/bin/python -m unittest discover -s tests -p test_scope.py -v
+(umask 022; PYTHONPATH=src ../../demo-env/bin/python -m unittest discover -s tests -p test_scope.py -v)
 ```
 
-These tests create temporary local signatures and mock SSH execution; they do not contact an endpoint. The [development instructions](docs/development.md) give the full build and test commands.
+The subshell's `umask 022` keeps the generated trusted signer fixture from being group- or other-writable. An inherited `umask 002` can cause `trusted signer file is unsafe`. The tests create temporary local signatures, mock SSH execution, and contact no endpoint. The [development instructions](docs/development.md) give the full build and test commands.
 
 ## Supported work
 
