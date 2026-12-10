@@ -1,4 +1,4 @@
 # Audit tools on Python 3.12 only; install from requirements-audit.lock.
-# filelock 4.2.1+ fixes the reviewed October 2026 advisories and requires Python 3.11+.
-filelock==4.2.4
+# filelock 4.3.0 contains the fixes for the November 2026 advisories and requires Python 3.11+.
+filelock==4.3.0
 pip-audit==2.10.1
