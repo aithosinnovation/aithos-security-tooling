@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.1
+
+- Update the audit-only filelock pin to 4.3.0 and refresh the shipped dependency and licensing notes.
+- Document how to run the offline signer fixture tests from a shell with a group-writable default umask.
+- Document the checkout and build umask required to reproduce the wheel byte for byte.
+
 ## v0.1.0
 
 - Import selected, minimized evidence and produce reproducible JSON and Markdown reports.

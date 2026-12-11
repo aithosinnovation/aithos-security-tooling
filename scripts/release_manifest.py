@@ -25,7 +25,7 @@ else:
     from inspect_artifacts import inspect_sdist, inspect_wheel
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGE = "aithos_security_tooling-0.1.0"
+PACKAGE = "aithos_security_tooling-0.1.1"
 ARTIFACTS = (PACKAGE + ".tar.gz", PACKAGE + "-py3-none-any.whl")
 REPOSITORY = "https://github.com/aithosinnovation/aithos-security-tooling"
 SOURCE_DATE_EPOCH = "1793088000"
@@ -87,7 +87,7 @@ def generate(directory, repeated, test_file):
     if os.environ.get("SOURCE_DATE_EPOCH") != SOURCE_DATE_EPOCH:
         raise ValueError("unexpected source date epoch")
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    if project["project"]["version"] != "0.1.0" or project["build-system"][
+    if project["project"]["version"] != "0.1.1" or project["build-system"][
         "requires"
     ] != ["setuptools==84.1.0"]:
         raise ValueError("release version or build backend changed")
@@ -126,7 +126,7 @@ def generate(directory, repeated, test_file):
     rows = artifacts(directory, repeated)
     manifest = {
         "schema": "aithos.release-manifest/1.0",
-        "release_target": "v0.1.0",
+        "release_target": "v0.1.1",
         "published": False,
         "signed": False,
         "source": {"repository": REPOSITORY, "commit": commit, "tree": tree},
@@ -195,7 +195,7 @@ def verify(
     statement = json.loads(Path(statement_path).read_text(encoding="utf-8"))
     if (
         manifest.get("schema") != "aithos.release-manifest/1.0"
-        or manifest.get("release_target") != "v0.1.0"
+        or manifest.get("release_target") != "v0.1.1"
         or manifest.get("published") is not False
         or manifest.get("signed") is not False
         or statement.get("_type") != "https://in-toto.io/Statement/v1"
