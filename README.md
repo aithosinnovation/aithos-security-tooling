@@ -6,17 +6,17 @@ It is **not** a comprehensive vulnerability scanner, penetration testing agent, 
 
 ## Reproduce the fictional demonstration
 
-Use Python 3.10–3.12 on Linux. Obtain both `aithos_security_tooling-0.1.0-py3-none-any.whl` and `aithos_security_tooling-0.1.0.tar.gz` from the same verified release build, and compare their SHA256 values with its release manifest. The source archive carries the example; the wheel carries the runtime. Run these commands in an empty directory containing only those two archives:
+Use Python 3.10–3.12 on Linux. Obtain both `aithos_security_tooling-0.1.1-py3-none-any.whl` and `aithos_security_tooling-0.1.1.tar.gz` from the same verified release build, and compare their SHA256 values with its release manifest. The source archive carries the example; the wheel carries the runtime. Run these commands in an empty directory containing only those two archives:
 
 ```sh
 python3 -m venv demo-env
-./demo-env/bin/python -m pip install --no-index --no-deps ./aithos_security_tooling-0.1.0-py3-none-any.whl
+./demo-env/bin/python -m pip install --no-index --no-deps ./aithos_security_tooling-0.1.1-py3-none-any.whl
 mkdir source
-python3 -m tarfile -e ./aithos_security_tooling-0.1.0.tar.gz ./source
+python3 -m tarfile -e ./aithos_security_tooling-0.1.1.tar.gz ./source
 ./demo-env/bin/python -m aithos_security_tooling.assess \
-  ./source/aithos_security_tooling-0.1.0/examples/cases/synthetic-smallbiz ./report
-cmp ./report/assessment.json ./source/aithos_security_tooling-0.1.0/examples/reports/assessment.json
-cmp ./report/assessment.md ./source/aithos_security_tooling-0.1.0/examples/reports/assessment.md
+  ./source/aithos_security_tooling-0.1.1/examples/cases/synthetic-smallbiz ./report
+cmp ./report/assessment.json ./source/aithos_security_tooling-0.1.1/examples/reports/assessment.json
+cmp ./report/assessment.md ./source/aithos_security_tooling-0.1.1/examples/reports/assessment.md
 ```
 
 Read `report/assessment.md` and `report/assessment.json`. The case is **entirely fictional**: three invented assets, five example findings, a simulated firewall query error, and a second firewall collection explicitly marked `NOT_TESTED`. The query error produces no security finding. A historical selected-control record is labelled historical and says current state is unknown. The synthetic scope label and hash are **unverified placeholders**, not permission to connect to a host. The report is reproducible because its fictional input and expected output ship in the source archive.
@@ -24,7 +24,7 @@ Read `report/assessment.md` and `report/assessment.json`. The case is **entirely
 The source archive also contains its tests and supporting scripts. To run the synthetic scope-refusal tests from that extracted archive, use:
 
 ```sh
-cd ./source/aithos_security_tooling-0.1.0
+cd ./source/aithos_security_tooling-0.1.1
 (umask 022; PYTHONPATH=src ../../demo-env/bin/python -m unittest discover -s tests -p test_scope.py -v)
 ```
 

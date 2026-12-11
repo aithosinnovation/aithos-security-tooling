@@ -20,12 +20,14 @@ cmp _generated/assessment.json examples/reports/assessment.json
 cmp _generated/assessment.md examples/reports/assessment.md
 export SOURCE_DATE_EPOCH=1793088000
 .venv/bin/python -m build --no-isolation --sdist --wheel --outdir dist
-.venv/bin/python scripts/normalize_sdist.py dist/aithos_security_tooling-0.1.0.tar.gz
+.venv/bin/python scripts/normalize_sdist.py dist/aithos_security_tooling-0.1.1.tar.gz
 .venv/bin/python scripts/inspect_artifacts.py dist
 .venv/bin/python -m build --no-isolation --sdist --wheel --outdir dist-repeat
-.venv/bin/python scripts/normalize_sdist.py dist-repeat/aithos_security_tooling-0.1.0.tar.gz
+.venv/bin/python scripts/normalize_sdist.py dist-repeat/aithos_security_tooling-0.1.1.tar.gz
 .venv/bin/python scripts/inspect_artifacts.py dist-repeat
 ```
+
+For byte-identical release builds, follow the [checkout and build umask instructions](release-process.md#local-reproduction) before cloning.
 
 The test subshell uses `umask 022` so the temporary trusted signer fixture passes the scope verifier's file-mode check. If your shell uses `umask 002`, the unwrapped test command can fail with `trusted signer file is unsafe`. The subshell preserves your interactive shell's umask.
 

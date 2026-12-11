@@ -10,7 +10,7 @@ import stat
 import tarfile
 import zipfile
 
-ROOT_NAME = "aithos_security_tooling-0.1.0"
+ROOT_NAME = "aithos_security_tooling-0.1.1"
 PACKAGE = "aithos_security_tooling"
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = {
@@ -252,7 +252,7 @@ def main():
         )
     counts = {wheel.name: inspect_wheel(wheel), sdist.name: inspect_sdist(sdist)}
     manifest = {
-        "release_target": "v0.1.0",
+        "release_target": "v0.1.1",
         "published": False,
         "artifacts": [
             {

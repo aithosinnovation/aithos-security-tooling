@@ -1,4 +1,13 @@
-# v0.1.0 release description
+# Release descriptions
+
+## v0.1.1
+
+This patch updates the audit tooling's filelock pin to 4.3.0 and clarifies the
+file permissions required for offline scope tests and reproducible builds.
+Runtime behavior, dependencies and supported Python versions are unchanged.
+The experimental collector still has synthetic test coverage only.
+
+## v0.1.0
 
 Aithos Security Tooling v0.1.0 is an experimental open source toolkit for importing selected, minimized security evidence and generating reproducible JSON and Markdown assessment reports. Its fictional example demonstrates a reviewed finding, a scanner candidate, a historical control, a collector error and an untested control without connecting to any system.
 
